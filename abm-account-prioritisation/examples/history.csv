@@ -1,0 +1,124 @@
+account,industry,employees,region,crm,outcome
+Past deal 001,Banking,600,Benelux,Other,lost
+Past deal 002,Fintech,3380,UK and Ireland,Salesforce,won
+Past deal 003,Asset management,7960,DACH,HubSpot,lost
+Past deal 004,Insurance,170,Benelux,Salesforce,won
+Past deal 005,Insurance,190,DACH,Salesforce,won
+Past deal 006,Insurance,1680,DACH,HubSpot,lost
+Past deal 007,Insurance,1390,DACH,Salesforce,lost
+Past deal 008,Insurance,990,UK and Ireland,HubSpot,won
+Past deal 009,Asset management,250,UK and Ireland,Salesforce,won
+Past deal 010,Asset management,140,UK and Ireland,HubSpot,lost
+Past deal 011,Asset management,630,DACH,HubSpot,lost
+Past deal 012,Fintech,120,UK and Ireland,Salesforce,lost
+Past deal 013,Banking,790,UK and Ireland,HubSpot,lost
+Past deal 014,Banking,710,UK and Ireland,Salesforce,won
+Past deal 015,Banking,5960,Benelux,Salesforce,lost
+Past deal 016,Banking,8030,UK and Ireland,Microsoft Dynamics,won
+Past deal 017,Banking,5340,Nordics,HubSpot,open
+Past deal 018,Professional services,8650,Nordics,HubSpot,lost
+Past deal 019,Insurance,500,UK and Ireland,Salesforce,lost
+Past deal 020,Asset management,780,UK and Ireland,Salesforce,won
+Past deal 021,Banking,100,Nordics,Salesforce,lost
+Past deal 022,Asset management,620,UK and Ireland,HubSpot,won
+Past deal 023,Insurance,25840,UK and Ireland,Salesforce,lost
+Past deal 024,Insurance,960,Benelux,Other,lost
+Past deal 025,Fintech,160,DACH,Microsoft Dynamics,lost
+Past deal 026,Banking,440,DACH,Salesforce,won
+Past deal 027,Fintech,8520,UK and Ireland,Salesforce,won
+Past deal 028,Professional services,1660,DACH,HubSpot,lost
+Past deal 029,Asset management,15570,UK and Ireland,Other,lost
+Past deal 030,Fintech,82,Benelux,HubSpot,lost
+Past deal 031,Banking,90,DACH,HubSpot,lost
+Past deal 032,Fintech,230,UK and Ireland,Microsoft Dynamics,lost
+Past deal 033,Asset management,4170,UK and Ireland,Salesforce,lost
+Past deal 034,Fintech,210,DACH,Other,won
+Past deal 035,Insurance,53230,UK and Ireland,Salesforce,lost
+Past deal 036,Banking,390,Nordics,Salesforce,won
+Past deal 037,Banking,8560,DACH,HubSpot,won
+Past deal 038,Asset management,1320,Benelux,HubSpot,lost
+Past deal 039,Banking,6060,North America,Salesforce,won
+Past deal 040,Insurance,9780,Benelux,Microsoft Dynamics,lost
+Past deal 041,Insurance,5630,Nordics,Microsoft Dynamics,lost
+Past deal 042,Insurance,35180,Nordics,HubSpot,lost
+Past deal 043,Asset management,820,DACH,Salesforce,won
+Past deal 044,Fintech,2660,,HubSpot,won
+Past deal 045,Insurance,570,DACH,Salesforce,lost
+Past deal 046,Asset management,5190,Nordics,Microsoft Dynamics,lost
+Past deal 047,Banking,1480,Benelux,Salesforce,lost
+Past deal 048,Banking,11640,UK and Ireland,HubSpot,won
+Past deal 049,Fintech,460,Nordics,Salesforce,lost
+Past deal 050,Fintech,18520,UK and Ireland,Microsoft Dynamics,won
+Past deal 051,Insurance,530,UK and Ireland,Microsoft Dynamics,lost
+Past deal 052,Insurance,460,UK and Ireland,Salesforce,lost
+Past deal 053,Software,660,DACH,Salesforce,lost
+Past deal 054,Insurance,990,Benelux,Salesforce,lost
+Past deal 055,Banking,48650,DACH,HubSpot,lost
+Past deal 056,Software,2660,DACH,HubSpot,lost
+Past deal 057,Asset management,9150,DACH,Salesforce,won
+Past deal 058,Banking,53200,Southern Europe,HubSpot,open
+Past deal 059,Fintech,990,Benelux,Salesforce,lost
+Past deal 060,Insurance,51150,DACH,Microsoft Dynamics,won
+Past deal 061,Asset management,35900,Benelux,Microsoft Dynamics,lost
+Past deal 062,Fintech,1480,DACH,Other,won
+Past deal 063,Insurance,260,Southern Europe,HubSpot,lost
+Past deal 064,Banking,570,DACH,HubSpot,lost
+Past deal 065,Banking,6600,UK and Ireland,Other,lost
+Past deal 066,Banking,71,Benelux,Salesforce,lost
+Past deal 067,Banking,27190,UK and Ireland,Salesforce,lost
+Past deal 068,Professional services,920,Southern Europe,HubSpot,lost
+Past deal 069,Professional services,3940,Southern Europe,Salesforce,lost
+Past deal 070,Insurance,260,DACH,HubSpot,won
+Past deal 071,Professional services,160,UK and Ireland,Salesforce,lost
+Past deal 072,Software,280,UK and Ireland,Other,lost
+Past deal 073,Insurance,800,UK and Ireland,Salesforce,lost
+Past deal 074,Insurance,24700,DACH,Salesforce,lost
+Past deal 075,Fintech,1930,Nordics,Other,won
+Past deal 076,Insurance,690,DACH,Microsoft Dynamics,lost
+Past deal 077,Banking,620,Nordics,HubSpot,won
+Past deal 078,Banking,9030,Nordics,Salesforce,lost
+Past deal 079,Banking,930,UK and Ireland,Salesforce,lost
+Past deal 080,Banking,850,DACH,Other,won
+Past deal 081,Insurance,180,UK and Ireland,Salesforce,lost
+Past deal 082,Professional services,980,DACH,Salesforce,lost
+Past deal 083,Fintech,110,DACH,HubSpot,won
+Past deal 084,Banking,6490,DACH,Microsoft Dynamics,won
+Past deal 085,Banking,6960,DACH,Microsoft Dynamics,won
+Past deal 086,Asset management,5220,Benelux,Other,lost
+Past deal 087,Banking,770,DACH,Salesforce,won
+Past deal 088,Fintech,5090,Benelux,Salesforce,lost
+Past deal 089,Insurance,920,UK and Ireland,HubSpot,lost
+Past deal 090,Professional services,9940,UK and Ireland,HubSpot,lost
+Past deal 091,Banking,6590,UK and Ireland,HubSpot,won
+Past deal 092,Banking,21120,DACH,Salesforce,lost
+Past deal 093,Professional services,870,Benelux,Salesforce,lost
+Past deal 094,Asset management,5540,Southern Europe,Salesforce,lost
+Past deal 095,Software,470,UK and Ireland,Other,lost
+Past deal 096,Banking,13020,North America,Salesforce,won
+Past deal 097,Banking,590,DACH,Salesforce,lost
+Past deal 098,Banking,340,UK and Ireland,Salesforce,won
+Past deal 099,Asset management,840,DACH,Salesforce,lost
+Past deal 100,Fintech,76,UK and Ireland,Salesforce,won
+Past deal 101,Banking,800,Nordics,HubSpot,open
+Past deal 102,Insurance,4610,UK and Ireland,Other,won
+Past deal 103,Insurance,290,DACH,Salesforce,won
+Past deal 104,Banking,7870,UK and Ireland,Other,lost
+Past deal 105,Fintech,5020,North America,Microsoft Dynamics,won
+Past deal 106,Asset management,3600,UK and Ireland,HubSpot,lost
+Past deal 107,Fintech,3520,Nordics,HubSpot,lost
+Past deal 108,Fintech,1680,DACH,Salesforce,won
+Past deal 109,Banking,600,UK and Ireland,Other,lost
+Past deal 110,Banking,78,DACH,Other,lost
+Past deal 111,Fintech,7070,DACH,Salesforce,won
+Past deal 112,Asset management,8890,UK and Ireland,Salesforce,won
+Past deal 113,Banking,9990,UK and Ireland,HubSpot,lost
+Past deal 114,Banking,980,DACH,Microsoft Dynamics,won
+Past deal 115,Insurance,130,Nordics,HubSpot,lost
+Past deal 116,Asset management,120,DACH,Salesforce,lost
+Past deal 117,Fintech,560,UK and Ireland,Salesforce,won
+Past deal 118,Insurance,81,North America,Microsoft Dynamics,lost
+Past deal 119,Software,6700,North America,Salesforce,lost
+Past deal 120,Insurance,770,UK and Ireland,Salesforce,lost
+Past deal 121,Asset management,160,UK and Ireland,Microsoft Dynamics,lost
+Past deal 122,Professional services,28760,Benelux,Salesforce,lost
+Past deal 123,Banking,200,North America,Microsoft Dynamics,lost

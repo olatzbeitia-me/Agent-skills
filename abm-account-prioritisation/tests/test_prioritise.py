@@ -126,5 +126,104 @@ class BuyingGroupTests(unittest.TestCase):
                 pr.load_config(path)
 
 
+def past(name, outcome, industry="Banking", employees="5000"):
+    return {"account": name, "industry": industry, "employees": employees, "outcome": outcome}
+
+
+class FitHistoryTests(unittest.TestCase):
+    def test_wilson_interval_matches_published_values(self):
+        low, high = pr.wilson_interval(5, 10)
+        self.assertAlmostEqual(low, 0.2366, places=4)
+        self.assertAlmostEqual(high, 0.7634, places=4)
+        low, high = pr.wilson_interval(0, 10)
+        self.assertEqual(low, 0.0)  # never negative, unlike the simple interval
+        self.assertAlmostEqual(high, 0.2775, places=4)
+
+    def test_ranking_check(self):
+        self.assertEqual(pr.ranking_check([90, 80], [10, 20]), 1.0)
+        self.assertEqual(pr.ranking_check([10, 20], [90, 80]), 0.0)
+        self.assertEqual(pr.ranking_check([50, 50], [50, 50]), 0.5)   # ties count half
+        self.assertAlmostEqual(pr.ranking_check([90, 30], [50, 10]), 0.75)  # 3 of 4 pairs
+        self.assertIsNone(pr.ranking_check([90], []))
+
+    def test_win_rates_split_at_fit_threshold(self):
+        # Banking and 5000 employees scores 100 (high fit); Retail and 500 employees scores 25 (low fit)
+        history = [past("A", "won"), past("B", "won"), past("C", "lost"),
+                   past("D", "lost", industry="Retail", employees="500"),
+                   past("E", "won", industry="Retail", employees="500")]
+        h = pr.check_fit_history(history, dict(CFG))
+        self.assertEqual((h["high_fit"]["deals"], h["high_fit"]["won"]), (3, 2))
+        self.assertEqual((h["low_fit"]["deals"], h["low_fit"]["won"]), (2, 1))
+        self.assertAlmostEqual(h["wins_scored_high"], 2 / 3)
+        self.assertEqual(h["verdict"], "could be chance")
+
+    def test_clear_separation_and_no_separation(self):
+        good = [past(f"W{i}", "won") for i in range(40)] + \
+               [past(f"L{i}", "lost", industry="Retail", employees="500") for i in range(40)]
+        self.assertEqual(pr.check_fit_history(good, dict(CFG))["verdict"], "separates")
+        bad = [past(f"W{i}", "lost") for i in range(40)] + \
+              [past(f"L{i}", "won", industry="Retail", employees="500") for i in range(40)]
+        self.assertEqual(pr.check_fit_history(bad, dict(CFG))["verdict"], "does not separate")
+
+    def test_small_history_is_labelled_a_sense_check(self):
+        h = pr.check_fit_history([past("A", "won"), past("B", "lost", industry="Retail")], dict(CFG))
+        self.assertFalse(h["enough_history"])
+        self.assertIn("**Small history.**", "\n".join(pr.render_history(h)))
+        big = [past(f"W{i}", "won") for i in range(40)] + [past(f"L{i}", "lost") for i in range(40)]
+        self.assertTrue(pr.check_fit_history(big, dict(CFG))["enough_history"])
+
+    def test_other_outcomes_are_skipped_and_counted(self):
+        h = pr.check_fit_history([past("A", "won"), past("B", "open"), past("C", "")], dict(CFG))
+        self.assertEqual((h["deals"], h["skipped"]), (1, 2))
+
+    def test_custom_outcome_labels(self):
+        cfg = dict(CFG, history={"good": ["Renewed"], "bad": ["Churned"]})
+        h = pr.check_fit_history([past("A", "renewed"), past("B", "churned"), past("C", "won")], cfg)
+        self.assertEqual((h["won"], h["lost"], h["skipped"]), (1, 1, 1))
+        self.assertIn("renewed", "\n".join(pr.render_history(h)))
+
+    def test_each_criterion_value_shows_model_score_and_rate(self):
+        history = [past("A", "won", industry="Insurance"), past("B", "lost", industry="Insurance"),
+                   past("C", "won", employees="500"), past("D", "won", industry="")]
+        h = pr.check_fit_history(history, dict(CFG))
+        industry = next(c for c in h["criteria"] if c["criterion"] == "industry")
+        rows = {v["value"]: v for v in industry["values"]}
+        self.assertEqual((rows["Insurance"]["score"], rows["Insurance"]["deals"], rows["Insurance"]["rate"]),
+                         (0.5, 2, 0.5))
+        self.assertIn("(missing)", rows)
+        size = next(c for c in h["criteria"] if c["criterion"] == "employees")
+        self.assertEqual({v["value"] for v in size["values"]}, {"0 to 999", "1,000+"})
+        self.assertEqual(h["incomplete"], 1)
+
+    def test_max_criteria_are_left_out_of_the_breakdown(self):
+        cfg = dict(CFG, fit={"intent_score": {"weight": 1, "max": 100}})
+        history = [{"account": "A", "intent_score": "80", "outcome": "won"}]
+        self.assertEqual(pr.check_fit_history(history, cfg)["criteria"], [])
+
+    def test_history_does_not_change_tiers(self):
+        accounts = [acc("A"), acc("B", intent="10"), acc("C", industry="Retail", intent="90")]
+        before = pr.prioritise(accounts, dict(CFG))
+        after = pr.prioritise(accounts, dict(CFG))
+        after["history"] = pr.check_fit_history([past("X", "won")], dict(CFG))
+        self.assertEqual(before["accounts"], after["accounts"])
+        self.assertNotIn("Fit check", pr.render_markdown(before, "t"))
+        self.assertIn("## Fit check against past outcomes", pr.render_markdown(after, "t"))
+
+    def test_missing_outcome_column_is_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "history.csv"
+            path.write_text("account,industry\nA,Banking\n", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                pr.load_history(path, pr.history_rule(CFG))
+
+    def test_example_history_runs(self):
+        ex = HERE.parent / "examples"
+        cfg = pr.load_config(ex / "icp.json")
+        h = pr.check_fit_history(pr.load_history(ex / "history.csv", pr.history_rule(cfg)), cfg)
+        self.assertEqual((h["deals"], h["won"], h["lost"], h["skipped"]), (120, 42, 78, 3))
+        self.assertTrue(h["enough_history"])
+        self.assertEqual(h["verdict"], "could be chance")
+
+
 if __name__ == "__main__":
     unittest.main()
