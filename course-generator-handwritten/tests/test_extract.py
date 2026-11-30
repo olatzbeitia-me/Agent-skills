@@ -101,6 +101,15 @@ class ExtractTest(unittest.TestCase):
         self.assertIn(["S03_Check", "ck1", "Pause the video and answer: what is the first idea?"], rows)
         self.assertEqual([row[1] for row in rows][-3:], ["ck1", "recap", "outro"])
 
+    def test_writes_chapter_titles(self):
+        r = self.run_extract(spec(check=True))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(os.path.join(self.tmp, "L01_Test", "chapters.json"), encoding="utf-8") as f:
+            chapters = json.load(f)
+        # Sections take their on-screen title: the framework layer, or the title passed in.
+        self.assertEqual(chapters, {"S01_Intro": "Introduction", "S02_First": "First",
+                                    "S03_Check": "Quick check", "S04_Recap": "Recap"})
+
     def test_missing_narration_fails(self):
         r = self.run_extract(spec().replace("say: '", "sayx: '", 1))
         self.assertNotEqual(r.returncode, 0)

@@ -13,7 +13,7 @@ flowchart LR
     E --> F{"Layout check<br/>stills OK?"}:::qa
     F -- no --> C
     F -- yes --> G["Render<br/>Playwright + ffmpeg"]:::render
-    G --> H["Course<br/>MP4 + subtitles"]:::out
+    G --> H["Course<br/>MP4 + captions + chapters"]:::out
 
     classDef src fill:#6fb7ff,stroke:#1e3a5f,color:#000
     classDef research fill:#8c7dff,stroke:#2e2470,color:#fff
@@ -57,16 +57,26 @@ or just ask, and Claude picks the skill up automatically:
 Turn the attached PDF into a handwritten explainer course, one video per chapter.
 ```
 
-Claude researches the topic, writes the lecture specs, voices them, checks the layouts and renders. You get numbered MP4s with subtitles.
+Claude researches the topic, writes the lecture specs, voices them, checks the layouts and renders. For each lecture you get:
+
+- a numbered MP4 with captions and chapters built in;
+- the captions as `.srt` and `.vtt` files, for learning platforms and web players;
+- `.chapters.txt`, a chapter list ready to paste into a YouTube description.
+
+Chapters follow the lecture's sections. For the example lecture in `examples/agents-L00-spec.js` they are: Introduction, Who starts the work, How long it lives, What it can touch, What done means, and Recap, each with the time it starts in the rendered video.
 
 ## How the lectures are designed
 
-The teaching rules follow published research on learning from video and the World Wide Web Consortium's accessibility guidance: lectures of 6 minutes of speech or less, a quick recall question before each recap, and key words on screen with everything that matters said aloud, so the narration doubles as audio description. The evidence, its limits and the sources are in [references/learning-design.md](references/learning-design.md).
+The teaching rules follow published research on learning from video and the World Wide Web Consortium's accessibility guidance: lectures of 6 minutes of speech or less, a quick recall question before each recap, and key words on screen with everything that matters said aloud, so the narration doubles as audio description. Captions follow the BBC's subtitle guidelines (2 lines of up to 37 characters, broken at sentences and clauses rather than mid-phrase), and chapters let viewers jump back to a section, which research on learner control links to better learning. The evidence, its limits and the sources are in [references/learning-design.md](references/learning-design.md).
 
 ## Tests
-
-The narration extractor, its spec checks and the lecture length warning are tested (Node must be installed):
 
 ```bash
 python3 -m unittest discover -s course-generator-handwritten/tests
 ```
+
+- Caption splitting, caption files and chapter lists: pure Python, always run.
+- The narration extractor, its spec checks, chapter titles and the lecture length warning: need Node.
+- An end-to-end mux of a small fake lecture, checking the embedded captions and chapters: needs ffmpeg, numpy and soundfile.
+
+Tests whose tools are missing are skipped.
