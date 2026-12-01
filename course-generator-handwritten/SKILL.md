@@ -5,7 +5,7 @@ description: Make narrated, hand-drawn whiteboard explainer videos and multi-lec
 
 # Course Generator: Handwritten Explainer Videos
 
-Output: one or more 1920x1080 30fps H.264+AAC MP4s with embedded subtitles plus .srt, styled like someone teaching on a black iPad with neon markers (Caleb Eom style). Each lecture is written as a compact **spec.js** (narration + visuals together); the engine lays it out, times every drawing to the spoken word, and renders.
+Output: one or more 1920x1080 30fps H.264+AAC MP4s with embedded captions and chapters, plus .srt and .vtt caption files and a chapter list, styled like someone teaching on a black iPad with neon markers (Caleb Eom style). Each lecture is written as a compact **spec.js** (narration + visuals together); the engine lays it out, times every drawing to the spoken word, and renders.
 
 ```
 research → spec.js per lecture → build.sh (extract → TTS → scenes.js) → qa.sh (stills) → fix → render_lecture.sh → zip + deliver
@@ -90,7 +90,7 @@ Each beat gets its own panel, and the camera pans between panels. Layout auto-sc
 ```bash
 ./build.sh L02_Architecture            # beats.json, TTS, scenes.js; prints speech minutes
 ./qa.sh L02_Architecture               # end-of-beat stills tiled to L02_Architecture/qa/sheet*.jpg
-./render_lecture.sh L02_Architecture "02 - The Seven-Layer Architecture"   # 2 parallel lanes → out/*.mp4 + .srt
+./render_lecture.sh L02_Architecture "02 - The Seven-Layer Architecture"   # 2 parallel lanes → out/*.mp4 + .srt + .vtt + .chapters.txt
 ```
 Run QA on every lecture before rendering and **look at every sheet**. Fix:
 - labels overflowing boxes (the engine shrinks fonts, but long labels still need shortening);
@@ -103,7 +103,9 @@ For many lectures, use a queue: a `READY` flag per directory, one render at a ti
 
 ## Deliver
 
-Zip `out/*.mp4 + *.srt` with numbered, labelled filenames ("00 - Title.mp4"). In the reply give a runtime table, one line on approach, and Sources.
+Zip `out/*.mp4`, `*.srt`, `*.vtt` and `*.chapters.txt` with numbered, labelled filenames ("00 - Title.mp4"). In the reply give a runtime table, one line on approach, and Sources.
+
+**Captions and chapters** are built by `mux.py` (via `captions.py`). Captions are verbatim and split into 1 or 2 lines of at most 37 characters, broken at sentences and clauses (`CAPTION_CHARS=32` for tighter lines). Chapters follow the scenes: Introduction, each section's title, Quick check, Recap, so keep section titles short and descriptive. Tell the client: the MP4 carries both; upload the `.vtt` to a learning platform or web player; paste `.chapters.txt` into a YouTube description (YouTube's rules are already applied: starts at 00:00, at least 3 chapters, none under 10 seconds; a `CHAPTERS` warning means too few). Skim one `.srt` per course: line breaks are automatic, so reword the narration only where a break changes the meaning. Rules and sources: [references/learning-design.md](references/learning-design.md), section 5.
 
 ## Examples
 
