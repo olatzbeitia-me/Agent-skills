@@ -5,6 +5,7 @@
 2. Inferring deal size, sales cycle and buyers when they are not published
 3. Event landscape research
 4. Red flags in event research
+5. Sources for audited figures
 
 ---
 
@@ -59,10 +60,15 @@ Work region by region.
    - `[sector] association annual conference`
    - `[analyst firm] summit [region]`
 3. **Use event directories as a cross-check, not a source of truth:** general directories such as 10times, and national trade fair calendars (for German trade fairs, the AUMA database). Directory dates are often out of date; confirm on the organiser's site.
-4. **For each candidate, open the organiser's site and collect:** dates and venue, the sponsorship prospectus (packages, prices, deadlines), last year's exhibitor and sponsor list, agenda and speaker list (speaker employers and titles show audience seniority), audience breakdown by job title, sector and company size.
-5. **Competitor check:** search competitor names against exhibitor and sponsor lists.
-6. **Target-account density test:** if the user supplies a named account list, cross-reference it against previous speakers, sponsors and any published attendee companies. If not, use speaker and sponsor companies plus the organiser's audience breakdown as a proxy, and say it is a proxy.
-7. **Record what you could not find.** "No exhibitor list published" is useful information.
+4. **Prefer audited audience figures where they exist.** In Germany, FKM (the trade fair industry's voluntary body for auditing trade fair figures) has auditors certify exhibitor numbers, stand space and visitor numbers against fixed definitions, and publishes them free in the AUMA and FKM databases; it also covers some events in other countries through guest members. Read the definitions before using the numbers:
+   - **Visitors** exclude stand staff, journalists, and the organiser's and service providers' staff, and speakers and conference delegates count only if they attend the exhibition itself. But the figure counts admissions, at most one per visitor per day, so someone who comes on 3 days can count 3 times. It is not a count of people.
+   - **Total participants** counts each person once for the whole event, but includes exhibitor staff and press.
+   - **Visitor structure,** where the fair has had FKM's visitor structure test certified, breaks trade visitors down by sector, company size, area of responsibility, professional position and say in purchasing decisions. That is direct evidence for the "buyer match" score.
+   Elsewhere, ask the organiser whether its figures are audited, by whom, and whether they count people or daily admissions.
+5. **For each candidate, open the organiser's site and collect:** dates and venue, the sponsorship prospectus (packages, prices, deadlines), last year's exhibitor and sponsor list, agenda and speaker list (speaker employers and titles show audience seniority), audience breakdown by job title, sector and company size.
+6. **Competitor check:** search competitor names against exhibitor and sponsor lists.
+7. **Target-account density test:** if the user supplies a named account list, cross-reference it against previous speakers, sponsors and any published attendee companies. If not, use speaker and sponsor companies plus the organiser's audience breakdown as a proxy, and say it is a proxy.
+8. **Record what you could not find.** "No exhibitor list published" is useful information.
 
 ## 4. Red flags
 
@@ -72,3 +78,8 @@ Work region by region.
 - Event series that run the same format in many cities where the audience is mostly other vendors. Check the speaker list for buyers.
 - Dates or venues that keep changing, or an organiser with no track record.
 - A prospectus that promises "leads" or "attendee lists". Under UK and EU data protection law, attendee contact details can only be passed on with a lawful basis, usually consent, so check what is actually delivered.
+
+## 5. Sources for audited figures
+
+- FKM, *Definitionen der Messebegriffe* (definitions behind every FKM certification): https://www.fkm.de/objektive-messedaten/fragen-antworten-messebegriffe/
+- FKM, *Using exhibition data* (what the database contains, including visitor structure): https://www.fkm.de/en/using-exhibition-data/

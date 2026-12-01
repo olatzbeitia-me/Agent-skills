@@ -90,7 +90,7 @@ Score every serious candidate from 1 to 5 against these criteria and show the ta
 | Target-account density | 30% | Named accounts or close lookalikes among previous attendees, speakers, exhibitors; organiser audience breakdown |
 | Buyer match | 20% | Job titles and seniority of attendees against the personas from step 1, and how many buying-group roles per account the event can reach |
 | Sales coverage in region | 20% | Can someone follow up within 48 hours, in the right language? If not, score 1 and say so |
-| Cost per expected qualified meeting | 20% | All-in cost (not just the package price) against realistic meetings |
+| Cost per expected qualified meeting | 20% | All-in cost against realistic meetings. For exhibiting, that is several times the space price once build, travel and staff time are added (`references/event-formats.md`) |
 | Strategic necessity | 10% | Competitors present where absence is noticed, partner commitments, credibility in a new category |
 
 Convert the weighted score into a tier:
@@ -126,6 +126,7 @@ Read `references/sales-plays.md`. Every Invest and Lean event gets:
 - a target account list agreed with sales before any outreach starts
 - pre-event plays, on-site plays and post-event plays, with timings
 - lead routing rules and follow-up service levels
+- the follow-up email rules for each country the attendees come from, with the matching consent question in registration and badge scanning (`references/regional-norms.md`); in Germany, for example, a badge scan is not enough for a marketing email
 - how the event is tracked in the customer relationship management system, so sourced and influenced pipeline can be reported
 
 Fit the plays to this company's sales motion. A company with a sales development team runs follow-up differently from one where account executives do their own prospecting, and a partner-led company has to agree lead-sharing with the partner before the event.
@@ -172,6 +173,6 @@ Event dates, prices, packages and audience figures change, and organisers' numbe
 
 - Mark every date, price and package "verify" with its source and the date you saw it.
 - If next year's edition is not announced, give the last edition's dates and say "last held".
-- Organiser attendance figures usually include exhibitors, press, speakers and students. Discount them and say so when estimating how many real buyers will be there.
+- Organiser attendance figures usually include exhibitors, press, speakers and students. Discount them and say so when estimating how many real buyers will be there. Prefer independently audited figures where they exist, and check whether a figure counts people or daily admissions (`references/research-playbook.md`).
 - Never invent an event, an attendee, a competitor's presence or a customer name. If the evidence is thin, say the recommendation is provisional and what would change it.
 - If a search turns up nothing useful for a region, say so plainly rather than filling the gap from general knowledge.

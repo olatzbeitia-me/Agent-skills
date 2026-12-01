@@ -59,7 +59,7 @@ Adjust to the company's actual team. Where a role does not exist (no sales devel
 
 ## 5. After the event
 
-**Before routing,** deduplicate against existing records and check for open opportunities and existing customers. A sales development representative cold-calling a customer in the middle of a renewal does lasting damage.
+**Before routing,** deduplicate against existing records and check for open opportunities and existing customers. A sales development representative cold-calling a customer in the middle of a renewal does lasting damage. Check, too, that each person's country and recorded consent allow the follow-up planned: in Germany, for example, a marketing email needs prior express consent even at a business address (see `regional-norms.md`).
 
 **Deduplicate people, not accounts.** A second or third person from the same account is a member of the buying group, not a duplicate lead. Attach them to the account and to any open opportunity, and tell the account owner how many buying-group roles the event reached (see `measurement.md`).
 
@@ -69,7 +69,7 @@ Adjust to the company's actual team. Where a role does not exist (no sales devel
 |---|---|---|---|
 | Hot (next step agreed, or met a target account) | Account owner | Within one working day | Personal follow-up confirming the next step; opportunity created or updated |
 | Warm (relevant, no next step) | Sales development representative, or account executive where there is no sales development team | Within two working days | Personalised outreach referencing the conversation |
-| Cold (scan only, general interest) | Marketing | Within five working days | Nurture with event content, if consent allows |
+| Cold (scan only, general interest) | Marketing | Within five working days | Nurture with event content, where the rules for the attendee's country and their recorded consent allow it |
 | Existing customers | Customer success or account manager | Within two working days | Expansion or advocacy follow-up |
 | Registered but did not attend (webinars and hosted events) | Marketing, with sales development for target accounts | Within two working days | Recording or summary, with a reason to talk |
 
