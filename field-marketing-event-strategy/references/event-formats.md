@@ -7,6 +7,7 @@
 4. Conferences (sponsoring and speaking)
 5. Webinars and virtual events
 6. Partner-led events
+7. Sources for the exhibiting costs
 
 ---
 
@@ -53,7 +54,14 @@ What good looks like:
 - Most of the value comes from meetings booked before the show; the stand is the meeting point.
 - Badge scans are not leads. Qualify on the spot (see `sales-plays.md`) and route only real conversations to sales.
 
-Pitfalls: the package price is a fraction of the true cost. Add stand build, furniture, power, internet, rigging, cleaning, material handling, lead capture licences, travel, accommodation and staff time. A rough planning rule many teams use is that all-in cost lands at two to three times the space price, but verify against the exhibitor services manual for the specific venue.
+Pitfalls: the package price is a fraction of the true cost. Add stand build, furniture, power, internet, rigging, cleaning, material handling, lead capture licences, travel, accommodation and staff time.
+
+**How large a fraction.** Survey evidence comes from AUMA, the German trade fair industry association, which has studied what exhibitors at German trade fairs spend:
+
+- In its study of an average trade fair year in 2024/25 (carried out by Prognos), stand rent and running costs made up about 35% of what exhibitors at international and national fairs spent, stand construction 29%, accommodation and food 13%, and travel and transport, including shipping the stand, 13%. The study measured spending, so the exhibitor's own staff time is not in these figures.
+- Its earlier study (ifo Institute, 2018), which included staff costs, put stand rent and basic costs at 21% of the total, with staff at 16% and travel and accommodation at 23%.
+
+So, for planning: the cash cost is roughly 3 times the stand rent and its running costs (100 ÷ 35), and roughly 5 times on the 2018 basis, which also counted staff (100 ÷ 21). The bare space price is lower than "rent and running costs", so the multiple of the space price alone is higher still. These are averages across all stand sizes and sectors at German fairs; build the real estimate from the exhibitor services manual for the venue, and expect North American venues to add mandatory contractor and material handling charges (see `regional-norms.md`). AUMA's free exhibition cost checklist is a useful template for the line items. Sources are listed at the end of this file.
 
 ## 4. Conferences (sponsoring and speaking)
 
@@ -76,3 +84,9 @@ Pitfall: on their own, webinars rarely source enterprise pipeline. Treat them as
 ## 6. Partner-led events
 
 Co-hosted with technology partners, resellers or consultancies. Shared cost and a borrowed audience, which suits new entrants and regions where the company has no direct sales team. Agree in writing before the event: who owns which leads, how leads are shared, who follows up and by when, and how the shared costs split. Unclear lead ownership is the most common reason partner events produce nothing.
+
+## Sources for the exhibiting costs
+
+- AUMA, *Der Messe-Effekt: Wertschöpfung, Wachstum, Wettbewerbsfähigkeit* (study of the 2024/25 trade fair years by Prognos; section 2.1.2 and table 3): https://www.auma.de/fileadmin/publikationen/auma-studie-wirtschaftliche-bedeutung-messewirtschaft-deutschland.pdf
+- AUMA, *Messelexikon*, entry "Messekosten" (summarising the 2018 ifo Institute study, AUMA Edition 49): https://www.auma.de/messelexikon/lexicon/M/?cHash=b4d12dafac644bc86192e958e5fc8783
+- AUMA, *Messekosten-Checkliste* (exhibition cost checklist): https://www.auma.de/fileadmin/dateien/formulare/auma-messekosten-checkliste.pdf

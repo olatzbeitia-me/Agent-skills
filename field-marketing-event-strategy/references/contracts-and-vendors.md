@@ -26,7 +26,7 @@ Practitioner guidance, not legal advice. Larger commitments should go through th
 - **Early-booking deadlines.** Space, speaking submissions and exhibitor services all have them, and missing them costs money.
 
 **Risks to watch:**
-- **Hidden exhibiting costs:** power, internet, furniture, rigging, cleaning, material handling, mandatory official contractors, lead capture licences. Ask for the exhibitor services manual before signing.
+- **Hidden exhibiting costs:** power, internet, furniture, rigging, cleaning, material handling, mandatory official contractors, lead capture licences. Ask for the exhibitor services manual before signing; `event-formats.md` shows how large these costs usually are against the stand rent.
 - **"Attendee list" promises.** Under UK and EU data protection law, organisers can only pass on attendee details with a lawful basis, so the list may be job titles and companies only, or only people who opted in. Know what you are paying for.
 - **Restrictions on side events** during official hours, which can block a hosted dinner or breakfast plan.
 - **Content approval rights** that let the organiser change or move a speaking slot late.
@@ -67,7 +67,7 @@ Applies to audio-visual suppliers, caterers, event agencies, stand builders, lea
 ## 5. Data protection
 
 - Any vendor that handles personal data on your behalf (registration platform, lead capture app, event agency managing invitations) is a processor and needs a data processing agreement.
-- Registration and badge scanning should capture consent for follow-up in a form that will stand up later.
+- Registration and badge scanning should capture consent for follow-up in a form that will stand up later, with the consent question matched to the rules in the attendees' countries (see `regional-norms.md`). Check that the lead capture app can record an explicit opt-in, not only the scan.
 - Know who the data controller is for co-hosted and partner events, and agree in writing how data is shared.
 
 ## 6. Insurance
