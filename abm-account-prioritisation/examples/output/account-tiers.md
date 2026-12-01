@@ -68,6 +68,50 @@ Missing values score zero, so these accounts may be ranked too low:
 - **Duskwater Payments**: missing region
 - **Brackenvale Software**: missing employees
 
+## Fit check against past outcomes
+
+120 past deals scored with the same fit model: 42 won, 78 lost. 3 rows with another outcome were left out. 1 had missing fit data, which scores zero and drags their fit down.
+
+| Group | Deals | Won | Rate | 95% range |
+|---|---:|---:|---:|---|
+| High fit (70 or more) | 92 | 34 | 37% | 28% to 47% |
+| Low fit (under 70) | 28 | 8 | 29% | 15% to 47% |
+
+**Verdict:** High-fit accounts won more often, but the ranges overlap, so the gap could still be chance. Use the list, and re-run this check as more deals close.
+
+- **Ranking check:** in 62% of pairs of one won and one lost deal, the won account had the higher fit score. 50% is no better than a coin toss.
+- **Coverage:** 81% of won deals would have scored as high fit. A low figure means the profile is excluding accounts that do buy.
+
+### Each fit criterion
+
+Compare the score each value gets in the model with how often it was won. A value whose rate is out of line with its score is a candidate for reweighting; check the deal count and range first.
+
+| Criterion | Value | Model score | Deals | Rate | 95% range |
+|---|---|---:|---:|---:|---|
+| industry | Banking | 1.0 | 36 | 44% | 30% to 60% |
+| industry | Asset management | 1.0 | 20 | 30% | 15% to 52% |
+| industry | Insurance | 0.8 | 29 | 24% | 12% to 42% |
+| industry | Fintech | 0.7 | 21 | 62% | 41% to 79% |
+| industry | Professional services | 0.4 | 9 | 0% | 0% to 30% |
+| industry | Software | 0.1 | 5 | 0% | 0% to 43% |
+| company size | 1,000 to 9,999 | 1.0 | 42 | 40% | 27% to 56% |
+| company size | 200 to 999 | 0.7 | 46 | 37% | 25% to 51% |
+| company size | 10,000+ | 0.6 | 14 | 29% | 12% to 55% |
+| company size | 0 to 199 | 0.2 | 18 | 22% | 9% to 45% |
+| region | UK and Ireland | 1.0 | 43 | 37% | 24% to 52% |
+| region | DACH | 0.9 | 38 | 47% | 32% to 63% |
+| region | Benelux | 0.8 | 16 | 6% | 1% to 28% |
+| region | Nordics | 0.7 | 12 | 25% | 9% to 53% |
+| region | Southern Europe | 0.5 | 4 | 0% | 0% to 49% |
+| region | North America | 0.2 | 6 | 50% | 19% to 81% |
+| region | (missing) | 0.0 | 1 | 100% | 21% to 100% |
+| CRM fit | Salesforce | 1.0 | 56 | 38% | 26% to 51% |
+| CRM fit | HubSpot | 0.8 | 31 | 29% | 16% to 47% |
+| CRM fit | Microsoft Dynamics | 0.5 | 18 | 39% | 20% to 61% |
+| CRM fit | Other | 0.3 | 15 | 33% | 15% to 58% |
+
+Use each account's details as they were when the deal opened. A field that changed because of the deal, such as technology installed after purchase, will make the model look better than it is.
+
 ## How to read this
 
 - Scores are relative to the weights in the configuration, not probabilities. Change the weights and the order changes; agree them with sales before acting on the list.

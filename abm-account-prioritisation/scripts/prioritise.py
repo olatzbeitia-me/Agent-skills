@@ -18,6 +18,10 @@ fewer people than the configured minimum. Business purchases are decided by grou
 person is a lead to map the buying group, not a sign the account is ready for a sales push. The check flags;
 it does not change tiers.
 
+Optionally, a fit check scores past won and lost deals (--history) with the same fit model and reports
+whether high-fit accounts actually won more often, how often a won account outscored a lost one, and the
+win rate for each value of each fit criterion. It tests the weights; it does not change tiers.
+
 Standard library only. Run:  python3 prioritise.py --accounts accounts.csv --config icp.json --out output/tiers
 """
 from __future__ import annotations
@@ -25,6 +29,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 from pathlib import Path
 
 TIERS = ["Pursue now", "Pursue next (over capacity)", "Warm up", "Check fit", "Hold", "In sales cycle"]
@@ -193,6 +198,216 @@ def prioritise(accounts: list[dict], cfg: dict) -> dict:
             "thin_buying_group": [a for a in scored if a["buying_group"]]}
 
 
+# ---------------------------------------------------------------------------------------------------------
+# Fit check against past outcomes
+# ---------------------------------------------------------------------------------------------------------
+
+HISTORY_DEFAULTS = {"outcome_column": "outcome", "good": ["won"], "bad": ["lost"], "min_each": 40}
+
+
+def history_rule(cfg: dict) -> dict:
+    """Merge the optional 'history' block of the configuration with the defaults.
+
+    min_each defaults to 40 because Microsoft Dynamics 365 will not train a predictive opportunity scoring
+    model on fewer than 40 won and 40 lost opportunities; below that, the check is a sense check only.
+    """
+    rule = dict(HISTORY_DEFAULTS)
+    rule.update(cfg.get("history") or {})
+    rule["good"] = [str(v).strip().lower() for v in rule["good"]]
+    rule["bad"] = [str(v).strip().lower() for v in rule["bad"]]
+    return rule
+
+
+def load_history(path: Path, rule: dict) -> list[dict]:
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = [dict(r) for r in csv.DictReader(f)]
+    if not rows:
+        raise SystemExit(f"{path}: no past deals")
+    if rule["outcome_column"] not in rows[0]:
+        raise SystemExit(f"{path}: needs an '{rule['outcome_column']}' column (set history.outcome_column to change)")
+    return rows
+
+
+def wilson_interval(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """95% Wilson score interval for a proportion (NIST/SEMATECH e-Handbook, section 7.2.4.1)."""
+    if n == 0:
+        return 0.0, 1.0
+    p = successes / n
+    centre = p + z * z / (2 * n)
+    spread = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    denominator = 1 + z * z / n
+    return max(0.0, (centre - spread) / denominator), min(1.0, (centre + spread) / denominator)
+
+
+def ranking_check(won_scores: list[float], lost_scores: list[float]) -> float | None:
+    """Share of (won, lost) pairs in which the won account has the higher fit score; ties count as half.
+
+    This is the area under the curve that predictive scoring tools report: 0.5 is no better than chance,
+    1.0 means every won account outscored every lost one. Computed from ranks, so it is fast on large files.
+    """
+    n_won, n_lost = len(won_scores), len(lost_scores)
+    if not n_won or not n_lost:
+        return None
+    pooled = sorted([(s, 1) for s in won_scores] + [(s, 0) for s in lost_scores])
+    rank_sum_won, i = 0.0, 0
+    while i < len(pooled):
+        j = i
+        while j < len(pooled) and pooled[j][0] == pooled[i][0]:
+            j += 1
+        average_rank = (i + 1 + j) / 2  # ranks i+1..j share their average
+        rank_sum_won += average_rank * sum(1 for k in range(i, j) if pooled[k][1] == 1)
+        i = j
+    return (rank_sum_won - n_won * (n_won + 1) / 2) / (n_won * n_lost)
+
+
+def group_rate(wins: int, n: int) -> dict:
+    low, high = wilson_interval(wins, n)
+    return {"deals": n, "won": wins, "rate": wins / n if n else None, "low": low, "high": high}
+
+
+def band_label(low, high) -> str:
+    def fmt(x):
+        return f"{x:,.0f}" if float(x).is_integer() else f"{x:,}"
+    return f"{fmt(low)}+" if high is None else f"{fmt(low)} to {fmt(high)}"
+
+
+def criterion_value(rule: dict, row: dict, column: str) -> tuple[str, float] | None:
+    """Return (label, model score) for a categorical or banded criterion; None for 'max' criteria."""
+    raw = row.get(column, "")
+    if raw is None or str(raw).strip() == "":
+        return "(missing)", 0.0
+    if "values" in rule:
+        value = str(raw).strip()
+        return value, float(rule["values"].get(value, rule.get("default", 0.0)))
+    if "bands" in rule:
+        x = number(raw)
+        if x is None:
+            return "(not a number)", 0.0
+        for low, high, s in rule["bands"]:
+            if x >= low and (high is None or x <= high):
+                return band_label(low, high), float(s)
+        return "(outside all bands)", 0.0
+    return None
+
+
+def check_fit_history(history: list[dict], cfg: dict) -> dict:
+    """Score past deals with the fit model and compare the scores with what actually happened."""
+    rule = history_rule(cfg)
+    t_fit = cfg["thresholds"]["fit"]
+    deals, skipped, incomplete = [], 0, 0
+    for row in history:
+        outcome = str(row.get(rule["outcome_column"], "")).strip().lower()
+        if outcome in rule["good"]:
+            won = True
+        elif outcome in rule["bad"]:
+            won = False
+        else:
+            skipped += 1
+            continue
+        issues: list[str] = []
+        fit, _ = score_block(cfg["fit"], row, issues)
+        incomplete += bool(issues)
+        deals.append({"row": row, "fit": fit, "won": won})
+
+    won_scores = [d["fit"] for d in deals if d["won"]]
+    lost_scores = [d["fit"] for d in deals if not d["won"]]
+    high = [d for d in deals if d["fit"] >= t_fit]
+    low = [d for d in deals if d["fit"] < t_fit]
+    high_rate = group_rate(sum(d["won"] for d in high), len(high))
+    low_rate = group_rate(sum(d["won"] for d in low), len(low))
+
+    if not high or not low or not won_scores or not lost_scores:
+        verdict = "cannot tell"
+    elif high_rate["rate"] <= low_rate["rate"]:
+        verdict = "does not separate"
+    elif high_rate["low"] > low_rate["high"]:
+        verdict = "separates"
+    else:
+        verdict = "could be chance"
+
+    criteria = []
+    for name, crit in cfg["fit"].items():
+        column = crit.get("column", name)
+        groups: dict[str, dict] = {}
+        for d in deals:
+            got = criterion_value(crit, d["row"], column)
+            if got is None:
+                break
+            label, score = got
+            g = groups.setdefault(label, {"score": score, "deals": 0, "won": 0})
+            g["deals"] += 1
+            g["won"] += d["won"]
+        if not groups:
+            continue
+        rows = [dict(group_rate(g["won"], g["deals"]), value=label, score=g["score"])
+                for label, g in groups.items()]
+        rows.sort(key=lambda x: (-x["score"], -x["deals"], x["value"]))
+        criteria.append({"criterion": crit.get("label", name.replace("_", " ")), "values": rows})
+
+    return {"rule": rule, "threshold": t_fit, "deals": len(deals), "won": len(won_scores),
+            "lost": len(lost_scores), "skipped": skipped, "incomplete": incomplete,
+            "high_fit": high_rate, "low_fit": low_rate,
+            "wins_scored_high": (sum(d["won"] for d in high) / len(won_scores)) if won_scores else None,
+            "ranking": ranking_check(won_scores, lost_scores),
+            "enough_history": len(won_scores) >= rule["min_each"] and len(lost_scores) >= rule["min_each"],
+            "verdict": verdict, "criteria": criteria}
+
+
+def pct(x: float | None) -> str:
+    return "n/a" if x is None else f"{100 * x:.0f}%"
+
+
+def render_history(h: dict) -> list[str]:
+    good, bad = " or ".join(h["rule"]["good"]), " or ".join(h["rule"]["bad"])
+    lines = ["## Fit check against past outcomes", "",
+             f"{h['deals']} past deals scored with the same fit model: {h['won']} {good}, {h['lost']} {bad}."
+             + (f" {h['skipped']} rows with another outcome were left out." if h["skipped"] else "")
+             + (f" {h['incomplete']} had missing fit data, which scores zero and drags their fit down."
+                if h["incomplete"] else ""), ""]
+    if not h["enough_history"]:
+        lines += [f"**Small history.** Fewer than {h['rule']['min_each']} {good} and {h['rule']['min_each']} "
+                  f"{bad} deals. Treat what follows as a sense check of the weights, not proof.", ""]
+    lines += [f"| Group | Deals | {good.capitalize()} | Rate | 95% range |", "|---|---:|---:|---:|---|"]
+    for label, g in ((f"High fit ({h['threshold']} or more)", h["high_fit"]),
+                     (f"Low fit (under {h['threshold']})", h["low_fit"])):
+        lines.append(f"| {label} | {g['deals']} | {g['won']} | {pct(g['rate'])} | "
+                     f"{pct(g['low'])} to {pct(g['high'])} |")
+    lines.append("")
+    verdicts = {
+        "separates": "High-fit accounts won clearly more often, and the gap is wider than chance alone would "
+                     "explain at this sample size. The weights are doing their job.",
+        "could be chance": "High-fit accounts won more often, but the ranges overlap, so the gap could still be "
+                           "chance. Use the list, and re-run this check as more deals close.",
+        "does not separate": "High-fit accounts did not win more often than low-fit ones. Revisit the weights "
+                             "with sales before relying on the fit ranking.",
+        "cannot tell": "Not enough deals on both sides of the threshold to compare.",
+    }
+    lines.append(f"**Verdict:** {verdicts[h['verdict']]}")
+    lines.append("")
+    if h["ranking"] is not None:
+        lines.append(f"- **Ranking check:** in {pct(h['ranking'])} of pairs of one {good} and one {bad} deal, "
+                     f"the {good} account had the higher fit score. 50% is no better than a coin toss.")
+    if h["wins_scored_high"] is not None:
+        lines.append(f"- **Coverage:** {pct(h['wins_scored_high'])} of {good} deals would have scored as high "
+                     f"fit. A low figure means the profile is excluding accounts that do buy.")
+    lines.append("")
+    if h["criteria"]:
+        lines += ["### Each fit criterion", "",
+                  f"Compare the score each value gets in the model with how often it was {good}. A value whose "
+                  f"rate is out of line with its score is a candidate for reweighting; check the deal count and "
+                  f"range first.", "",
+                  "| Criterion | Value | Model score | Deals | Rate | 95% range |", "|---|---|---:|---:|---:|---|"]
+        for c in h["criteria"]:
+            for v in c["values"]:
+                lines.append(f"| {c['criterion']} | {v['value']} | {v['score']:.1f} | {v['deals']} | "
+                             f"{pct(v['rate'])} | {pct(v['low'])} to {pct(v['high'])} |")
+        lines.append("")
+    lines += ["Use each account's details as they were when the deal opened. A field that changed because of "
+              "the deal, such as technology installed after purchase, will make the model look better than it "
+              "is.", ""]
+    return lines
+
+
 def render_markdown(r: dict, title: str) -> str:
     lines = [f"# {title}", "",
              f"{len(r['accounts'])} accounts scored. Fit threshold {r['thresholds']['fit']}, engagement threshold "
@@ -235,6 +450,8 @@ def render_markdown(r: dict, title: str) -> str:
         for a in r["issues"]:
             lines.append(f"- **{a['account']}**: {a['data_issues']}")
         lines.append("")
+    if r.get("history"):
+        lines += render_history(r["history"])
     lines += ["## How to read this", "",
               "- Scores are relative to the weights in the configuration, not probabilities. Change the weights "
               "and the order changes; agree them with sales before acting on the list.",
@@ -249,9 +466,14 @@ def main() -> None:
     ap.add_argument("--accounts", required=True, type=Path, help="CSV with an 'account' column plus scoring columns")
     ap.add_argument("--config", required=True, type=Path, help="JSON scoring configuration (ideal customer profile)")
     ap.add_argument("--out", type=Path, help="Write <out>.md and <out>.csv (otherwise print the report)")
+    ap.add_argument("--history", type=Path,
+                    help="Optional CSV of past deals: the fit columns plus an outcome column (won/lost by default)")
     ap.add_argument("--title", default="Account prioritisation")
     args = ap.parse_args()
-    result = prioritise(load_accounts(args.accounts), load_config(args.config))
+    cfg = load_config(args.config)
+    result = prioritise(load_accounts(args.accounts), cfg)
+    if args.history:
+        result["history"] = check_fit_history(load_history(args.history, history_rule(cfg)), cfg)
     report = render_markdown(result, args.title)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
