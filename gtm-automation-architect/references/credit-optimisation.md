@@ -34,7 +34,7 @@ Always state unit prices and assumptions next to any figure so the user can subs
 8. **Bring your own API keys** where volume justifies the provider contract. In Clay this removes Data Credits for that provider but still uses one Action per run.
 9. **Triggers and batching.** Webhooks over polling (polling burns executions even when nothing has changed). Batch on a schedule when the use case tolerates delay.
 10. **Switch off auto-run while building.** Test on 10–50 rows in a sandbox; turn auto-update off on tables under construction.
-11. **Caps and alerts.** Per-table or per-play run caps, daily burn alerts against the monthly budget, and an owner who receives them.
+11. **Caps and alerts.** Per-table or per-play run caps, daily burn alerts against the monthly budget, and an owner who receives them. Use the platform's own controls where they exist: HubSpot sets credit limits for the account, each feature and each activity; Salesforce shows Flex Credit consumption in Digital Wallet.
 12. **Count the downstream bill.** Pushing records into other systems has its own cost: HubSpot Marketing Hub is priced by marketing contacts, so flooding it with unqualified rows can move you up a contact tier; senders charge per inbox or seat; reps lose time on poor leads. Push only qualified tiers, and in HubSpot consider keeping pushed records as non-marketing until they engage.
 13. **Diagnose by column before redesigning.** Use the platform's usage breakdown (per column in Clay, per play in Cargo, per workflow in n8n) to find where the meter actually runs. Always-on AI, research and push columns usually outweigh the data itself.
 
@@ -44,7 +44,8 @@ Always state unit prices and assumptions next to any figure so the user can subs
 |---|---|---|
 | Clay | Data Credits (data) and Actions (every step). Actions reset monthly; Data Credits roll over up to 2× on Launch and Growth. Failed lookups cost no Data Credits | Filter and deduplicate before import; conditional runs; two- or three-provider waterfalls; own keys for high-volume providers; Sculptor Sandbox Mode and sandbox tables before full runs; review auto-run columns monthly |
 | Cargo | Credits across enrichment, orchestration and storage | Filter segments on the data model; track processed records so plays never reprocess rows; give agents step budgets; keep enrichment waterfalls short |
-| HubSpot Breeze | HubSpot Credits, outcome-based (for example $1 per Prospecting Agent recommended lead) | Clean and segment data before switching agents on; narrow agent plays; keep rule-based logic in standard workflows, which use no credits; do not budget on free beta agents |
+| HubSpot Breeze | HubSpot Credits: outcome-based agents (for example $1 per Prospecting Agent recommended lead) and 10 credits per prompt per record for Data Agent, including AI actions in workflows. The monthly allowance expires unused | Clean and segment data before switching agents on; narrow agent plays; keep rule-based logic in standard workflows, which use no credits on standard pricing and at most 3 per action on flexible seats-and-credits pricing; use enrolment criteria so AI actions run only on records that need them; set feature-level spend limits; do not budget on free beta agents |
+| Salesforce Agentforce | Flex Credits: 20 per agent action (16 in sandboxes), whether the agent or a script triggers it; Agentforce Engagement can instead be metered by Leads Worked (400 per person per rolling 30 days); per-user add-ons for unmetered employee use. Credits expire at the order end date | Let record-triggered Flows do lookups and rules so the agent needs fewer actions; give each agent few, well-scoped actions; compare Leads Worked with per-action metering using the 20-actions break-even; review Digital Wallet by agent each month |
 | n8n | Executions (one full run regardless of steps) | Webhooks over polling; fold many small workflows into one run where sensible; self-host for very high volume; watch AI Workflow Builder credits separately |
 | Zapier | Tasks (every step counts) | Move long, multi-step or high-volume flows to n8n; filter early in the Zap |
 | Outreach | AI credits for agents | Schedule Research Agent only for accounts in active plays; avoid re-researching unchanged accounts — verify current metering with Outreach |
@@ -88,7 +89,10 @@ The pattern to explain to stakeholders: spend shifts from "pay for everything, t
 
 ## 5. Quick arithmetic for other platforms
 
-- **HubSpot Prospecting Agent:** 500 recommended leads a month × 100 credits = 50,000 credits ≈ $500. Professional includes about 3,000 credits, so ≈ 47,000 credits (≈ $470) is overage — before any Customer Agent or Data Agent use draws from the same pool.
+- **HubSpot Prospecting Agent:** 500 recommended leads a month × 100 credits = 50,000 credits ≈ $500. Professional includes 3,000 credits, so ≈ 47,000 credits (≈ $470) is overage — before any Customer Agent or Data Agent use draws from the same pool.
+- **HubSpot AI action in a workflow:** a Data Agent custom prompt that classifies every new contact, at 4,000 contacts a month, uses 4,000 × 10 = 40,000 credits ≈ $400. On Professional's 3,000 included credits with no extra credits bought, and nothing else drawing on the pool, it works for the first 300 contacts, then fails and writes empty values for the rest of the month. Enrolling only the 1,000 contacts at companies that already pass the fit check cuts it to 10,000 credits ≈ $100.
+- **Salesforce Agentforce inbound qualification:** 2,000 leads a month, with the agent running 5 actions per lead (find the account, check open opportunities, check the owner, summarise, update the record) = 10,000 actions × 20 credits = 200,000 credits ≈ $1,000 (£800). If a record-triggered Flow writes the account, opportunity and owner details to fields first, the agent needs 2 actions per lead: 80,000 credits ≈ $400 (£320), and the Flow is not metered in Flex Credits.
+- **Agentforce Engagement metering:** Leads Worked costs 400 credits per person per rolling 30 days; per-action metering costs 20 credits per action plus data usage. Per action is cheaper only when the agent averages fewer than 400 ÷ 20 = 20 actions per lead in 30 days. Measure actions per lead in Digital Wallet during a pilot rather than guessing.
 - **n8n versus Zapier:** a 15-step workflow run 3,000 times a month = 3,000 executions on n8n (fits Pro at €60/month) versus 45,000 tasks on Zapier, which needs a high tier.
 - **Clay Actions trap:** a 10,000-prospect list through a four-tier waterfall can consume around 28,000 Actions — nearly double Launch's 15,000 monthly allowance — before any AI or CRM steps.
 
@@ -101,6 +105,6 @@ Run this checklist once a month for every live workflow:
 3. Rows processed that produced no qualified output — where did they drop out, and could they have been filtered earlier for free?
 4. Waterfall hit rate by provider — remove providers that add little coverage.
 5. AI steps — is each one changing an outcome? Could a smaller model do it?
-6. Auto-run columns and scheduled plays still switched on for retired programmes.
-7. Rollover and expiry — Actions that will reset unused, Data Credits approaching the rollover cap.
+6. Auto-run columns, scheduled plays and recurring paid features (such as HubSpot signal monitoring, charged monthly while enabled) still switched on for retired programmes.
+7. Rollover and expiry — Clay Actions and HubSpot Credits that will reset unused at month end, Clay Data Credits approaching the rollover cap, Salesforce Flex Credits left before the order end date. Check also what happens at zero: whether each paid step pauses, fails loudly or writes empty values.
 8. Keep, fix or kill decision for each workflow, recorded in the change log.

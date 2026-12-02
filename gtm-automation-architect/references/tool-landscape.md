@@ -1,6 +1,6 @@
-# GTM tool landscape (checked October 2026)
+# GTM tool landscape (checked October 2026; HubSpot and Salesforce re-checked 2 December 2026)
 
-Prices, plan gating and features move monthly. Treat every figure here as a starting point: re-check the vendor's pricing page before giving a budget, and quote the date you checked. Where this file says "verify", it was not confirmed from a primary or recent source.
+Prices, plan gating and features move monthly. Treat every figure here as a starting point: re-check the vendor's pricing page before giving a budget, and quote the date you checked. Where this file says "verify", it was not confirmed from a primary or recent source. Sections 6 and 7 were checked against the vendors' own pricing pages and help articles (listed at the end of this file); the other sections still carry their October 2026 figures.
 
 ## Contents
 1. Market shifts to know (December 2025 – October 2026)
@@ -9,7 +9,7 @@ Prices, plan gating and features move monthly. Treat every figure here as a star
 4. Cargo
 5. Outreach
 6. HubSpot and Breeze agents
-7. Salesforce
+7. Salesforce and Agentforce
 8. n8n
 9. Zapier and Make
 10. Signal tools
@@ -18,6 +18,7 @@ Prices, plan gating and features move monthly. Treat every figure here as a star
 13. Senders for cold email and LinkedIn
 14. Product marketing tools
 15. Quick selection guide
+16. Sources for sections 6 and 7
 
 ---
 
@@ -113,28 +114,71 @@ Analogy: layer 1 is the bank account, layers 2–3 are the information coming in
 
 **Where it breaks:** enrichment depth is shallower than Clay; marketing programmes (events, partners, launches) are not its native territory; enterprise pricing.
 
-## 6. HubSpot and Breeze agents
+## 6. HubSpot and Breeze agents (re-checked 2 December 2026)
 
-**Credits model:** Breeze agents draw from a shared HubSpot Credits pool (shared with Breeze Intelligence enrichment and Data Studio syncs). About $10 per 1,000 credits. Included monthly credits are roughly 500 on Starter, 3,000 on Professional and 5,000 on Enterprise. Autonomous agents need Professional or Enterprise.
+**Credits model:** Breeze agents, AI actions in workflows, Data Studio and HubSpot's other credit-based features all draw from one shared HubSpot Credits pool.
 
-**Outcome-based pricing from 14 April 2026:**
+| Included HubSpot Credits per month | Starter | Professional | Enterprise |
+|---|---|---|---|
+| Marketing, Sales, Service, Content or Revenue Hub, or Smart CRM | 500 | 3,000 | 5,000 |
+| Data Hub, or the Customer Platform bundle | 500 | 5,000 | 10,000 |
 
-| Agent | Charge |
-|---|---|
-| Customer Agent | 50 credits (≈ $0.50) per resolved conversation |
-| Prospecting Agent | 100 credits (≈ $1.00) per lead recommended for outreach; 10 credits (≈ $0.10) per research task |
-| Data Agent | about 10 credits (≈ $0.10) per answer |
+- Allowances do not add up across hubs: the account gets the single highest allowance its subscriptions qualify for. Accounts on HubSpot's flexible seats-and-credits pricing get larger allowances (5,000, 10,000 and 15,000), so ask which pricing model the account is on.
+- Extra credits cost $0.01 each, bought as capacity packs (1,000 a month for $10); once extra credits have been bought, pay-as-you-go covers usage beyond the monthly limit.
+- Credits reset every month and unused credits expire. If the included credits run out and no extra credits have been bought, credit-based features stop until the reset date.
+- Spend limits can be set for the whole account, for each feature and for each activity; features can be paused, and usage reporting shows which action used what.
 
-- **Breeze Studio** customises agents; the Breeze Marketplace offers beta agents (for example an account-based marketing landing page agent, a request-for-proposal agent, a sales-to-marketing feedback agent, a customer health agent). Beta agents are free for now; HubSpot aims to give about 30 days' notice before they consume credits — do not build long-term budgets on beta pricing.
-- Standard HubSpot workflows (deterministic if/then automation) do not consume credits — a strong reason to keep rule-based logic native.
+**Outcome-based agent pricing (from 14 April 2026) and plan gating:**
+
+| Agent or feature | Charge | Plans |
+|---|---|---|
+| Customer Agent | 50 credits (≈ $0.50) per resolved conversation on text channels | Professional or Enterprise |
+| Prospecting Agent | 100 credits (≈ $1.00) for each lead it recommends outreach for, however the lead was enrolled | Starter, Professional or Enterprise of Marketing, Sales, Service, Data or Content Hub; Smart CRM Professional or Enterprise |
+| Data Agent, including the AI actions in workflows (custom prompt, research, fill smart property) | 10 credits (≈ $0.10) per prompt per record | Any paid plan; limited on Starter |
+
+- **AI steps inside workflows are not free.** Each AI action in a workflow uses 10 credits. On HubSpot's standard seat-based pricing, rule-based workflow actions (branches, property edits, tasks) use none, which is still a strong reason to keep rule-based logic native. On flexible seats-and-credits pricing every workflow action uses credits (3 each in the lowest volume tier, falling to 0.1 at the highest), so ask which pricing the account is on before costing a rule-heavy workflow. If the account has run out of credits, the custom prompt action fails and writes empty values, so any branch or property edit that reads its output can misroute records without anyone noticing. Give every AI action a branch for empty outputs that routes to a human queue, and alert on it (see `build-test-iterate.md`, sections 2 and 10).
+- **Sandbox accounts cannot run Prospecting Agent steps that use credits.** Test those in production on a small, hand-picked enrolment under a feature-level spend limit.
+- **Breeze Studio** customises agents; the Breeze Marketplace offers beta agents (for example an account-based marketing landing page agent, a request-for-proposal agent, a sales-to-marketing feedback agent, a customer health agent). The rate sheet already lists credit rates for several beta agents, for example the Inbound agent (1,000 credits, about $10, to qualify one lead in a conversation) and the Nurture agent (10 credits per personalised email). Budget on the listed rate, not on any free beta period.
+- **Some features charge every month while switched on.** The rate sheet charges recurring features (such as signal monitoring) on activation and then monthly for as long as they stay enabled. Switch them off when a programme ends.
 - Marketing Hub is priced by marketing contacts: records pushed in from enrichment tools can raise the contact tier. Custom objects need Enterprise (verify), so on Professional model things like partners as company records with a type property and associations.
 - Warmly's visitor identification and Inbound and TAM (total addressable market) agents will be folded in over time.
 
 **Watch-out:** a Prospecting Agent pointed at a messy database burns credits recommending leads nobody would call. Clean and segment the data before switching agents on.
 
-## 7. Salesforce
+## 7. Salesforce and Agentforce (checked 2 December 2026)
 
-Not re-checked in this research pass. Use Salesforce Flow for deterministic in-CRM logic and campaign member statuses for event and programme attribution. Agentforce pricing has changed several times — verify before quoting any figure.
+**Rule-based logic:** use Salesforce Flow for rules on CRM records, and campaign member statuses for event and programme attribution. Flow automation does not appear on the Flex Credits rate card; an Agentforce agent that runs a Flow as one of its actions is charged for that action.
+
+**Ways to pay for Agentforce** (list prices; UK prices where Salesforce publishes them):
+
+| Model | Price | Fits |
+|---|---|---|
+| Flex Credits | $500 (£400) per 100,000 credits; bought upfront, committed and billed monthly, or pay as you go | Customer-facing and employee agents, metered per action |
+| Conversations | $2 (£1.60) per conversation | Customer-facing agents |
+| Agentforce add-ons for Sales, Service, and Field Service and Operations | $150 per user per month ($175 for the Industries clouds) | Unmetered agent use by employees who hold the licence |
+| Agentforce User License | $5 (£4) per user per month, plus Flex Credits for usage | Metered agent access for every employee |
+| Max Edition | Includes the add-on and 2.75 million Flex Credits per Salesforce organisation per year | Larger Sales or Service organisations |
+| Salesforce Foundations | Free | Agentforce Builder and Prompt Builder, to start building |
+
+**Flex Credits rules** (rate card updated 30 November 2026):
+
+- A standard or custom agent action uses 20 credits (≈ $0.10, £0.08); a voice action uses 30. Prompts sent to a model use 2, 4 or 16 credits each by prompt class (basic, standard or advanced), on editions that no longer use Einstein Requests.
+- An action is charged every time it runs, whether the agent chose it while reasoning or a script called it. Utilities such as handing over to a person, setting a variable or switching topic are not charged.
+- In sandboxes and scratch organisations an action uses 16 credits instead of 20: testing is cheaper, not free.
+- Credits must be used before the order end date; nothing rolls over. Consumption is tracked in Digital Wallet.
+- Flex Credits need Salesforce Foundations, available on Enterprise, Performance, Unlimited and Developer editions.
+- Some standard actions will need a Sales or Service add-on for each user who uses them. Salesforce says this is not yet enforced, so check before building a design around them.
+- Data 360 processing (rows prepared, unified, segmented, activated or queried) is metered separately on the same rate card. Count it when an agent works from unified data.
+
+**Agentforce Engagement** (previously called Agentforce Lead Nurturing): the sales development agent that emails and replies to leads on behalf of reps.
+
+- Needs Enterprise, Performance or Unlimited edition with Sales and Einstein for Sales. The agent runs as its own user with an Einstein Agent licence, and its emails are logged through Einstein Activity Capture, which needs each rep's own email connection.
+- The metering is chosen during setup. **Leads Worked:** a flat 400 Flex Credits (≈ $2) for each unique person the agent responds to, counted once in a rolling 30 days across channels. **Per action:** 20 credits per action, plus data usage. Salesforce says Leads Worked costs less for most customers. The break-even is 400 ÷ 20 = 20 actions per lead in 30 days, before data usage: measure the real figure in Digital Wallet during a pilot before choosing.
+- The marketing-side Buyer Engagement agent needs Marketing Cloud Next Advanced edition.
+
+**Where it fits:** Salesforce-native teams who want agents to work inside the CRM, where the records, permissions and audit trail already live.
+
+**Where it breaks:** a design that lets the agent do lookups and rules a Flow could do pays 20 credits for each one. The rate card was reissued several times during 2026, so quote figures with the date checked.
 
 ## 8. n8n
 
@@ -205,4 +249,20 @@ Competitive intelligence (Klue, Crayon), call recording and conversation intelli
 | Two or three apps, low volume, marketer-owned | Zapier or Make | Fastest to set up, no engineering |
 | Agents inside the sales engagement flow | Outreach Agent Studio | Agents sit next to sequences and deals |
 | Agents on HubSpot data for a HubSpot-native team | Breeze agents | Native data, outcome pricing — clean data first |
+| Agents on Salesforce data for a Salesforce-native team | Agentforce, with Flow doing the rules | Native data and permissions; every agent action is metered, Flow is not |
 | Partner overlap into pipeline | Crossbeam plus Clay or the Crossbeam MCP | Overlap data where the outreach is built |
+
+---
+
+## 16. Sources for sections 6 and 7 (read 2 December 2026)
+
+- HubSpot, *HubSpot Credits: pricing, usage and spend limits*: https://www.hubspot.com/products/artificial-intelligence/credits
+- HubSpot, *Products and Services Catalog* (included credits, rate sheet, agent plan gating): https://legal.hubspot.com/hubspot-product-and-services-catalog
+- HubSpot, *Flexible Seats-and-Credits Pricing Product and Services Catalog Supplement*: https://www.hubspot.com/flexible-seats-and-credits-pricing-supplement
+- HubSpot, *Customer Agent and Prospecting Agent: now you pay when the task is complete* (13 April 2026): https://www.hubspot.com/company-news/hubspots-customer-agent-and-prospecting-agent-now-you-pay-when-the-task-is-complete
+- HubSpot Knowledge Base, *Use AI actions to manage data in workflows* (updated 28 September 2026): https://knowledge.hubspot.com/workflows/use-ai-to-manage-data-in-workflows
+- HubSpot Knowledge Base, *Enroll contacts to prospecting agent* (updated 1 December 2026): https://knowledge.hubspot.com/prospecting/use-the-prospecting-agent
+- Salesforce, *Agentforce Pricing*: https://www.salesforce.com/agentforce/pricing/
+- Salesforce, *Flex Credits Rate Card* (updated 30 November 2026): https://www.salesforce.com/en-us/wp-content/uploads/sites/4/assets/pdf/agentforce/Flex-Credits-Rate-Card-11.3.2026.pdf
+- Salesforce Help, *Flex Credits Billable Usage Types*: https://help.salesforce.com/s/articleView?id=ai.usage_flex_credits.htm&type=5
+- Salesforce Help, *Set Up Agentforce Engagement* and *Leads Worked Billable Usage Types*: https://help.salesforce.com/s/articleView?language=en_US&id=sales.einstein_sdr_setup.htm&type=5 and https://help.salesforce.com/s/articleView?id=mktg.mktg_leads_worked_billable_usage_types.htm&language=en_US&type=5
