@@ -33,7 +33,7 @@ Write these down, with exact field logic, before building anything.
 | SQL | Lead status set to the qualified value, or lead converted with an opportunity |
 | Marketing-sourced opportunity | `Marketing_Source__c` on the opportunity is a marketing channel AND the primary contact's MQL date is before the opportunity created date |
 | Marketing-influenced opportunity | At least one contact role on the opportunity had a marketing campaign touch within the agreed look-back (for example 180 days) before the opportunity created date |
-| Speed-to-lead | Business hours from MQL date to first logged sales activity or status change |
+| Speed-to-lead | Business hours from MQL date to first logged sales activity or status change, excluding tasks created by the HubSpot activity sync (filter on their task types; see `integration-sync.md` section 2) |
 | Pipeline | Sum of opportunity amount for open opportunities at or beyond the agreed qualified stage |
 
 Never add influenced pipeline across campaigns. One opportunity influenced by five campaigns counts once.
@@ -60,7 +60,7 @@ Each entry gives: the question it answers, where to build it, data source, filte
 
 4. **Speed-to-lead**
    - Question: are hand-raisers contacted inside the agreed time?
-   - Build: Salesforce, using a flow-stamped first activity date or status change date on Lead.
+   - Build: Salesforce, using a flow-stamped first activity date or status change date on Lead. The flow must ignore tasks created by the HubSpot sync, or a synced form submission reads as an instant response.
    - Metrics: median business hours, share within the agreed time.
    - Breakdowns: owner, region, hand-raiser versus scored MQL.
 

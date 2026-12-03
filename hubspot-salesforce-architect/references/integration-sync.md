@@ -1,6 +1,6 @@
 # HubSpot-Salesforce integration and sync
 
-Facts marked (KB) were checked against the HubSpot Knowledge Base between September and November 2026. Re-verify anything about tiers, limits or new features before quoting it to a client.
+Facts marked (KB) were checked against the HubSpot Knowledge Base between September and December 2026. Re-verify anything about tiers, limits or new features before quoting it to a client.
 
 Contents: 1 Prerequisites · 2 Core settings and recommended defaults · 3 Field mapping and sync rules · 4 System-of-record matrix · 5 Handoff flow end to end · 6 Owners and assignment · 7 Duplicates · 8 Campaign bridging · 9 Sync error catalogue · 10 "Record isn't syncing" runbook · 11 Beyond the native connector
 
@@ -23,13 +23,14 @@ Contents: 1 Prerequisites · 2 Core settings and recommended defaults · 3 Field
 
 Recommendations:
 
-1. Use a dedicated integration user, never a named person. When that person leaves, the sync breaks. Check whether a full Salesforce licence is needed for a System Administrator profile, or whether a cheaper integration licence is now supported by HubSpot, before budgeting.
+1. Use a dedicated integration user, never a named person. When that person leaves, the sync breaks. Check whether a full Salesforce licence is needed for a System Administrator profile, or whether a cheaper integration licence is now supported by HubSpot, before budgeting. To replace the connected user later, use Actions > Connect a different production user on the Salesforce app page in HubSpot; the new user needs permissions equal to or greater than the old one and must be in the same production org (KB).
 2. Login IP restrictions in Salesforce can stop the connector connecting. Set the HubSpot app's IP relaxation setting in Salesforce to Relax IP Restrictions, which exempts the app while users stay restricted. "Enforce IP Restrictions on Every Request" overrides that exemption, so restrict users with a network IP range instead of turning it on (KB).
 3. One Salesforce org per HubSpot account (KB). If several HubSpot accounts connect to one Salesforce org, set "Creating contacts in HubSpot" to not create contacts automatically, or each account will create the other's records.
 4. HubSpot's legacy managed package with the Visualforce window is being deprecated (KB). Use HubSpot Embed.
 5. Connect to a Salesforce sandbox first (there is a sandbox checkbox at install), configure and test there, then repeat in production.
 6. Records do not sync automatically after installation (KB). They sync through triggers or an import from Salesforce. Plan the initial load deliberately (see `migration-playbook.md`).
 7. The connector is built for an ongoing sync. A one-time move of Salesforce data into HubSpot uses HubSpot Smart Transfer instead. The two identify records differently, so using both on the same Salesforce data creates duplicates in both systems. If Smart Transfer has ever been used in the account, switch off all its sync connections before turning the connector on (KB).
+8. Moving Salesforce to a new production org (a re-implementation, or orgs merged after an acquisition) means reconnecting the connector, and only contact links survive the move; company and deal links are lost (KB). Plan it as a migration: see `migration-playbook.md`.
 
 ## 2. Core settings and recommended defaults
 
@@ -44,7 +45,7 @@ Path: Settings > Integrations > Connected Apps > Salesforce > Data sync.
 | Adjusting Lifecycle Stage | Update the contact's lifecycle stage; Do nothing | Update | Moves contacts to Opportunity and Customer from Salesforce. Only works through opportunity contact roles, only forward, and the lead must already be syncing before conversion (KB). Enforce contact roles in Salesforce (see section 5). |
 | Matching state and country fields | Picklist disabled / enabled / enabled and customised; match default values or send HubSpot values | Match the real Salesforce configuration. Use HubSpot dropdowns whose internal values equal the Salesforce picklist values. | Prevents "Mismatched state or country value" and "Missing required country" errors. |
 | API call use (Sync Health > Allocated to HubSpot) | A number | Set below the org's daily limit minus other integrations' usage, with headroom of at least 20 percent. One contact sync can take up to four API calls (KB). | API exhaustion silently queues every sync, including opt-outs. |
-| Companies, Deals, Tickets, Activities tabs | Toggle each object on | Companies on, Deals on, Activities on for a narrow set of types, Tickets only if service uses it. | See below. |
+| Companies, Deals, Tickets, Activities tabs | Toggle each object on | Companies on, Deals on, Activities through Timeline sync for form submissions and meetings only, Tickets only if service uses it. | See below. |
 
 ### Limiting what syncs from Salesforce (selective sync)
 
@@ -88,8 +89,33 @@ Recommendation for this profile: filter accounts and opportunities only where th
 
 ### Activities
 
-- HubSpot engagements (form submissions, email interactions, meetings) can sync to Salesforce tasks. Choose only what reps use (form submissions and high-intent page visits, not every email open), or task lists fill with noise and API calls rise.
-- An activity can sync with only one contact association (KB).
+HubSpot has 2 activity syncs, set up in different places and behaving differently (KB, July 2026). Ask which one the account uses before answering.
+
+| | Timeline sync | Activity sync |
+|---|---|---|
+| Direction | HubSpot to Salesforce only | Two-way |
+| Where | Data sync > Activities > Timeline | Switch on once from the Feature discovery tab (Enable new Activity Sync card), then Data sync > Activities > Tasks, Emails, Calls or Meetings |
+| What syncs | Form submissions; marketing and sales email sends, opens and clicks; meetings scheduled; calls made; notes; sales content views; tasks; events from installed integrations. Each becomes a Salesforce task | Tasks, sales emails, calls and meetings |
+| Control | On or off per event type, plus an optional Salesforce task type per event. Switching a type on syncs every activity of that type | Create, update and delete rules for each direction; de-duplication on a chosen field mapping; a conflict rule naming the system that wins; selective sync filters (combined with AND) for Salesforce activities coming into HubSpot; property mappings; contact and account association sync with a label and direction |
+
+If both are on for the same event type, Activity sync overrides Timeline sync for it, so Salesforce does not get duplicate tasks (KB).
+
+Before switching either on (KB unless stated):
+
+- Nothing backfills. Salesforce tasks reach HubSpot only as they are created or updated, or through an import. On Timeline sync, sales emails, tasks, meetings, notes and content views sync only from the moment the contact syncs; marketing email events reach back 30 days before that moment and form submissions 1 year.
+- Marketing email opens and clicks are not de-duplicated in Salesforce. Every open or click creates its own task, and opens or clicks by someone the email was forwarded to are logged against the original contact.
+- Emails logged by Salesforce Einstein Activity Capture are not task records, so they do not reach HubSpot. Sales email history captured that way stays in Salesforce.
+- An activity assigned to an inactive owner fails to sync. Reassign it in HubSpot, or reactivate the user briefly.
+- An activity can sync with only 1 contact association.
+- Salesforce counts tasks, archived activities included, against the org's data storage: Enterprise Edition starts at 10 GB per org plus 20 MB per user licence (Salesforce Help, Data and Storage Resources). Check Setup > Storage Usage and the API allocation before switching on a high-volume event type.
+- HubSpot does not say whether Activity sync can be switched off again once installed. Decide in the sandbox, as with the updated company and deal syncs.
+
+Recommendation for this profile:
+
+1. **Timeline sync for form submissions and meetings scheduled only.** Reps see what a hand-raiser asked for without leaving Salesforce. Leave marketing email opens and clicks off: each one is a separate task, opens are inflated by Apple Mail Privacy Protection (see `hubspot-inbound.md`), and the volume costs API calls and storage. Reps who want engagement history can read it in HubSpot Embed.
+2. **Give every synced event its own Salesforce task type**, for example "HubSpot form submission". Without one, marketing-generated tasks look like sales activity in activity reports and can be counted as a representative's first touch in speed-to-lead (see `reporting.md`).
+3. **Activity sync only when reps log calls, meetings or sales emails in HubSpot**, or when marketing needs Salesforce sales activity in HubSpot, for example to pause nurture while a representative is in conversation with the contact. Choose the de-duplication field and the selective sync filters before the first sync, and set the conflict rule to Salesforce if sales works there.
+4. **Pilot before production.** Switch on in the sandbox for 20 to 50 contacts, then check the task count, API use and storage the next day.
 
 ## 3. Field mapping and sync rules
 
@@ -224,6 +250,7 @@ Path: Data sync > Sync Health > Sync errors. Errors can be exported to CSV and b
 | Property mappings | Type mismatch; Missing Salesforce ID; Invalid Salesforce ID | Incompatible field types; non-ID value sent to a lookup | Fix types; map lookups correctly; check validation rules |
 | Property values | String too long; Invalid email; Missing required country; Invalid value; Owner assignment; Restricted unique value; Missing required value | Bad record data; Salesforce required fields or unique constraints; task assigned to a queue | Correct the record; relax or populate required fields; check matching rules |
 | Other | Duplicate id specified | Custom mapping on Lead ID or Contact ID | Delete that mapping |
+| Activities (activity sync article) | Problem getting task info from Salesforce; activity not syncing | Integration user cannot read the Task Type field; activity assigned to an inactive owner | Make Task Type visible to all profiles in field-level security and add it to the Task page layout; reassign the activity or reactivate the owner |
 
 Required fields and validation rules on Lead are the most common hidden cause. Before go-live, list every required field and validation rule on Lead, Contact and Account, and either guarantee HubSpot sends a value or exempt the integration user.
 
@@ -245,7 +272,7 @@ Work through in order; stop at the first failure.
 A sudden stop across many records ("nothing since Monday") is almost never a record problem. Check these first, in order:
 
 1. Connection status on the Salesforce app page in HubSpot: is the integration toggled on and still authenticated?
-2. The integration user in Salesforce: active, not frozen, password or session policy not expired, profile unchanged.
+2. The integration user in Salesforce: active, not frozen, password or session policy not expired, profile unchanged. If the user has to be replaced, reconnect through Actions > Connect a different production user with a user whose permissions are equal or greater (KB).
 3. API allocation: used up by a bulk job or another integration?
 4. Salesforce Setup Audit Trail for the days before the stop: a new required field, validation rule, duplicate rule, flow, restricted picklist or field-level security change is the usual culprit.
 5. HubSpot side: was the inclusion segment's criteria edited, or the workflow that adds hand-raisers to it switched off? Check the segment and workflow history.
