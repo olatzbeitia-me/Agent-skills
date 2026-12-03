@@ -69,12 +69,14 @@ Write this with the stakeholder before any build. It turns "make events less pai
 ## Failure handling
 - Missing data:
 - Tool or API failure (retry, then alert whom?):
+- Credits or allowance run out (does each paid step pause, fail loudly or write empty values? which branch catches empty outputs?):
 - Duplicate or conflict:
 - How to pause the workflow:
 
 ## Cost
-- Per run: Data Credits / Actions / executions / model tokens (show arithmetic):
-- Per month at expected volume:
+- Per run: Data Credits / Actions / executions / Flex Credits / HubSpot Credits / model tokens (show arithmetic):
+- Per month at expected volume, against the included allowance and its reset date:
+- Test runs (golden-set records × repeat runs × paid steps, at the test environment's rate):
 - Cost per qualified output:
 
 ## Compliance
@@ -163,6 +165,8 @@ Acceptance criteria examples:
 Rule-based steps give the same answer every time. Language-model steps do not: the same record can be scored tier 1 on one run and tier 2 on the next. One clean pass over the golden set therefore proves less than it appears to.
 
 - **Run each record several times.** Run every AI step on each golden-set record an agreed number of times (3 is a practical start) and score every run. Report 2 figures: how often a single run is right, and the share of records that are right on every run. Anthropic's guidance on evaluating agents shows how quickly consistency falls: a step that is right 75% of the time on each run gets all 3 runs right only about 42% of the time. For anything a customer or partner sees, the every-run figure is the one that matters.
+- **Budget the test runs.** Repeat runs multiply the bill: 50 records × 3 runs × 4 paid steps = 600 paid steps. Test environments are not always free, and platforms differ. Salesforce charges an Agentforce action in a sandbox 16 Flex Credits instead of 20 (600 × 16 = 9,600 credits ≈ $48). HubSpot sandbox accounts cannot run the Prospecting Agent steps that use credits at all, so test those on a small, hand-picked production enrolment under a feature-level spend limit. Check the platform's rules and put the test cost in the blueprint.
+- **Test the empty case.** Include at least one run where a paid step returns nothing (no credits left, provider down, no match) and confirm the workflow routes the record to a human rather than acting on a blank. HubSpot's AI workflow action, for example, writes empty values when the account has run out of credits.
 - **Balance the set.** Include records where the workflow should hold back as well as records where it should act. A set that only tests "should act" cases rewards a workflow that acts on everything.
 - **Pick the right checker for each criterion.**
 
@@ -205,6 +209,8 @@ Rule-based steps give the same answer every time. Language-model steps do not: t
 | Records processed per run | Zero, or more than 2× normal | Technical owner |
 | Error or failure rate | Above 5% of a run | Technical owner |
 | Daily credit, Action or execution burn | Above the daily budget share | Technical owner and budget holder |
+| Allowance left against days to reset or order end | On course to run out before the reset date | Budget holder; decide whether to buy more, narrow the workflow or let it pause |
+| AI steps returning empty outputs | Any rise above normal | Technical owner; check the credit balance first, then the provider |
 | Service level breaches | Any tier 1 item past its deadline | Business owner |
 | Human queue age | Approvals waiting longer than the agreed time | Business owner |
 | Bounce or complaint rate on sends | Above the sender's safe threshold | Technical owner; pause sends |
