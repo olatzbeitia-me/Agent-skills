@@ -1,6 +1,6 @@
 # Migration playbook, A to Z
 
-Contents: Scenarios · Phases 0 to 9 · Load order · One-time transfer or ongoing sync · Testing and user acceptance scenarios · Cutover and rollback · Account Engagement (Pardot) to HubSpot mapping · Indicative timeline · Risks · RACI
+Contents: Scenarios · Phases 0 to 9 · Load order · One-time transfer or ongoing sync · Moving to a new Salesforce production org · Testing and user acceptance scenarios · Cutover and rollback · Account Engagement (Pardot) to HubSpot mapping · Indicative timeline · Risks · RACI
 
 ## Scenarios
 
@@ -11,6 +11,7 @@ Identify which one applies; the plan changes.
 | A. Add HubSpot alongside Salesforce | Sales stays in Salesforce, marketing adopts HubSpot | Sync design and duplicates |
 | B. Move marketing automation from Account Engagement (Pardot) to HubSpot, Salesforce stays | A B2B data-as-a-service business, given its stack signal | Losing opt-outs, attribution history and deliverability |
 | C. Consolidate the customer relationship management system (Salesforce to HubSpot, or the reverse) | Smaller teams simplifying, or scaling teams moving to Salesforce | Opportunity history, reporting continuity, user adoption; duplicates if a one-time transfer and the connector both touch the same data |
+| D. Move Salesforce to a new production org, HubSpot stays | A Salesforce re-implementation, or orgs merged after an acquisition | Company and deal links to Salesforce are lost; duplicate deals; broken attribution trend lines |
 
 ## Phases
 
@@ -105,6 +106,25 @@ HubSpot offers 2 routes for Salesforce data, and they must never overlap (HubSpo
 The 2 routes identify records differently, so running both on the same Salesforce data creates duplicates in HubSpot and in Salesforce. If Smart Transfer has been used, switch off all its sync connections before turning the connector on.
 
 Smart Transfer also lists Account Engagement (Pardot) as a source. In scenario B the connector stays live, and HubSpot's duplicate warning is written about Salesforce data only, so confirm with HubSpot how a Smart Transfer from Account Engagement matches records before relying on it there.
+
+## Moving to a new Salesforce production org
+
+Scenario D. When Salesforce moves to a new production org and HubSpot stays, the connector has to be reconnected, and HubSpot documents what survives (HubSpot Knowledge Base, November 2026):
+
+- The integration is off for about 1 hour during the switch. Nothing syncs in that window, opt-outs included.
+- Only contact links survive: HubSpot contacts can be re-linked to leads and contacts in the new org. The links between HubSpot companies and Salesforce accounts, and between HubSpot deals and Salesforce opportunities, are lost.
+- Custom field mappings carry over only where the new org has a field with the same internal (API) name. Otherwise create new mappings and delete the old ones, or they error.
+- The route does not apply to moves between production and a sandbox.
+
+HubSpot's sequence: turn the integration off; install the HubSpot package in the new org; export the HubSpot contacts that should keep syncing and import them into the new org; recreate or fix custom mappings; after 1 hour, connect the new org and turn the integration on; then run a Salesforce import of leads and contacts into HubSpot, which de-duplicates them against existing contacts and refreshes their Salesforce record IDs.
+
+Plan on top of that:
+
+1. **Keep API names identical** in the new org for every mapped field (`HubSpot_Lifecycle_Stage__c`, `Marketing_Source__c` and the rest), so mappings, Salesforce reports and flows survive the move.
+2. **Time the hour outside sending windows**, and hold sends that rely on Salesforce-side opt-outs until test script 5 passes again.
+3. **Decide before cutover how companies and deals will relate to the new accounts and opportunities.** HubSpot does not describe an automatic re-link. The standard deal sync does not de-duplicate, so expect duplicate deals unless the old ones are archived first or the updated deal sync matches them on an identical mapped field. Check whether the company sync in use (standard: matching through associated contacts; updated: also through an identical mapped field such as domain) re-links companies or creates new ones. Record the decision, and check a sample of 20 to 50 records straight after cutover.
+4. **Protect attribution.** HubSpot revenue attribution reads synced deals, and closed-won updates on opportunities in the new org will not reach the old, unlinked deals. Export attribution and deal reports before the switch and define a reporting epoch, as in scenario B.
+5. **Re-run test scripts 2, 5 and 7** in production with test contacts once the integration is back on.
 
 ## Testing and user acceptance scenarios
 
