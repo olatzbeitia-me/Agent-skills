@@ -101,7 +101,7 @@ The reverse move — scale-up to corporate — has its own traps: underestimatin
 
 ## 7. Working across European cultures
 
-Many UK scale-ups have teams, customers or investors across Europe from early on. Atomico's *State of European Tech 2025* reported more than 4.3 million people working in venture-backed technology companies in Europe. Erin Meyer's *Culture Map* (INSEAD) is the most practical tool for leaders managing across these borders. Two of her scales matter most for this skill:
+Many UK scale-ups have teams, customers or investors across Europe from early on, and the share of the team working outside the home country tends to grow with scale. In Atomico's *State of European Tech 2026* (investor research; data as of September 2026), among European-headquartered technology companies valued at $1 billion or more, the median company with fewer than 500 employees had around 17% of its workforce in other European countries, against 54% for companies with 2,500 or more. The practical point: leading across cultures becomes more of the job as the company grows, not less. Erin Meyer's *Culture Map* (INSEAD) is the most practical tool for leaders managing across these borders. Two of her scales matter most for this skill:
 
 - **Evaluating (negative feedback).** British managers tend to soften criticism with "downgraders" ("a little", "slightly", "quite"); Dutch, German, French and Danish colleagues tend to give negative feedback more directly. A British "this is quite good, but…" may be heard in Amsterdam as praise. See module 00.
 - **Persuading.** Meyer places Italy, France and Spain at the "principles-first" end (explain the reasoning and method before the conclusion), the UK, Germany, the Netherlands and Sweden in the middle, and the US, Canada and Australia at the "applications-first" end (start with the example and the practical outcome). See module 05.
@@ -142,7 +142,7 @@ Complete this at the start of any coaching programme or major conversation. Keep
 ## 10. Sources
 
 - Acas (2021). *Estimating the costs of workplace conflict*. Saundry, R. and Urwin, P.
-- Atomico (2025). *State of European Tech 2025*.
+- Atomico (2026). *State of European Tech 2026* (data as of 30 September 2026).
 - Binet, L. and Field, P. (2019). *The 5 Principles of Growth in B2B Marketing*. LinkedIn B2B Institute, using Institute of Practitioners in Advertising effectiveness data.
 - Chartered Management Institute (2023). *Taking Responsibility: Why UK plc needs better managers* (YouGov survey of 4,500 workers and managers).
 - Greiner, L. E. (1972). Evolution and revolution as organizations grow. *Harvard Business Review*, 50(4), 37–46; reprinted with commentary 1998, 76(3), 55–68.
