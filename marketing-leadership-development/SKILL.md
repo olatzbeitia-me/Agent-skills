@@ -32,7 +32,7 @@ The modules can be taken in order as a programme of eight to twelve weeks, or us
 | Leadership brand, strengths, values, what I stand for, LinkedIn, visibility with the board, investors or candidates, reputation | `references/03-leadership-brand.md` |
 | Networking, mentors, sponsors, non-executive directors, peer groups, investor networks, building connections in a new market or country | `references/04-networking.md` |
 | Influencing the founder, finance, sales, product, investors or agencies; budget cases; politics; power; getting buy-in; lead definitions; launch priorities | `references/05-persuasion-influence.md` |
-| Communicating vision or strategy, all-hands, board papers, investor updates, storytelling, presentations, writing, using AI to draft, AI rules, introducing myself | `references/06-communicating-vision.md` |
+| Communicating vision or strategy, all-hands, board papers, investor updates, storytelling, presentations, writing, using AI to draft, AI rules, labelling or disclosing AI-made content, a team AI policy, introducing myself | `references/06-communicating-vision.md` |
 | Running the sessions themselves: a second or later session, reviewing last time's actions, asking before advising, the commitments record, details about colleagues, when to suggest a human coach, what the evidence says about coaching | `references/coaching-method.md` |
 
 Many requests touch several modules. "I've just joined a Series B fintech as head of marketing and the founder keeps rewriting my plan" draws on the scale-up context, 02 (transition), 05 (influence) and 06 (communication). Load the main file first and pull from the others as needed.
