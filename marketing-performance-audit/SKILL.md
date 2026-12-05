@@ -1,6 +1,6 @@
 ---
 name: marketing-performance-audit
-description: Audit a named company's marketing and demand generation from public evidence (ad libraries, organic social, website, search, press, reviews, events, job ads) and turn it into strategy for a given role and industry. Use whenever the user asks what a company is doing in marketing, wants a competitor teardown, is preparing an agency pitch, or is researching a company's marketing before an interview, even if they never say "audit".
+description: Audits a named company's marketing and demand generation from public evidence (ad libraries, organic social, website, search and AI search answers, press, reviews, events, job ads) and turns it into strategy for a given role and industry. Use whenever the user asks what a company is doing in marketing, wants a competitor teardown, asks how visible a company is in AI answers such as Google's AI Overviews or ChatGPT search, is preparing an agency pitch, or is researching a company's marketing before an interview, even if they never say "audit".
 ---
 
 # Marketing performance audit
@@ -39,7 +39,7 @@ Cover these areas, searching each one separately (a combined query returns shall
 1. **Paid media:** LinkedIn, Google, Meta, Microsoft and TikTok libraries as relevant. For each, record: number of live ads, formats, run dates where shown, messaging themes, offers (demo, trial, report, webinar, event, discount), calls to action and landing pages.
 2. **Organic social:** platforms, follower counts, posting cadence over the last 30 to 90 days, content themes, formats, engagement relative to audience size, and leadership voices.
 3. **Website and landing pages:** positioning, proof, conversion path and friction, content engine and cadence, messaging changes over time.
-4. **Search presence:** whether they appear for core category terms, size of the content library, who shows up for their brand name, and their share of search against the competitor set (Google Trends).
+4. **Search presence:** whether they appear for core category terms, size of the content library, who shows up for their brand name, their share of search against the competitor set (Google Trends), and whether AI answers in search (Google's AI Overviews and AI Mode, ChatGPT search) name or cite them for buyers' questions. Read `references/ai-search-answers.md` before the AI answers check.
 5. **Third-party coverage:** press and trade media, reviews, podcasts, forums, analyst mentions.
 6. **Other demand signals:** job postings (often the most revealing source), technology stack, events and sponsorships, partnerships.
 
@@ -52,6 +52,7 @@ Public data almost never shows spend, conversion rates or pipeline. Use proxies,
 - **Ad longevity:** creative that has run for 60 to 90 days or more has probably survived testing; advertisers usually switch off losers quickly. (Only measurable where run dates are shown.)
 - **Creative volume and variation:** many variants of one message suggests active testing; one ad running alone suggests a set-and-forget account.
 - **Message consistency:** the same promise across ads, landing page, social and sales materials indicates mature positioning. Mismatch between an ad and its landing page is a conversion leak.
+- **Presence in AI answers:** how often AI search answers to a fixed set of buyer questions name or cite the company against its competitors, and which third-party sources they lean on. It shows presence, never traffic: only the company's own Search Console shows clicks and impressions from AI features.
 - **Share of search:** the company's share of brand searches within its competitor set. Published research links it to market share, and in some categories it has moved ahead of market share. Report its direction and standing only; never turn it into a market share figure.
 - **Funnel coverage:** whether they only capture existing demand (search, retargeting, demo-request ads) or also reach the far larger group not buying yet (brand advertising, video, events, category education). Where purchase cycles run to years, only a small share of buyers is in the market at any time, so a capture-only programme is a finding. Judge it against the category's purchase cycle, not a fixed ratio.
 - **Conversion path friction:** form length, steps to a sales conversation, whether pricing or a trial is available.
@@ -67,6 +68,8 @@ Traps to avoid:
 - Treating an impressions band as spend, or follower count as reach.
 - Drawing trend conclusions from a single snapshot. Say it is a snapshot.
 - Reading a Google Trends value of 0 as no demand. Low-volume brands show as 0; record share of search as not measurable.
+- Reading absence from AI answers as weak performance before checking the site's robots.txt and snippet settings. The company may have opted out, which is a choice to report.
+- Recommending llms.txt files, special markup or content rewritten for AI as the way into Google's AI features. Google says its search does not use them; recommend search fundamentals and distinctive content instead.
 
 ## 5. Synthesise the strategy
 
@@ -136,4 +139,4 @@ Three to five prioritised moves, each tied to a finding.
 Every source cited, as linked titles.
 ```
 
-Before finishing, check: every recommendation traces to a finding; every inference is labelled with its signal; every number has a source; Google Trends values appear as relative figures, never as search volumes or market share; nothing claims knowledge of spend, keywords or conversion rates that the sources do not show.
+Before finishing, check: every recommendation traces to a finding; every inference is labelled with its signal; every number has a source; Google Trends values appear as relative figures, never as search volumes or market share; AI answer findings carry the tool, region and date; nothing claims knowledge of spend, keywords, conversion rates or traffic from AI features that the sources do not show.
