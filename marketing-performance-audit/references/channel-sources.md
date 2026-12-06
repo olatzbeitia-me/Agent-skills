@@ -1,6 +1,6 @@
 # Channel sources: where to look and what each source can and cannot tell you
 
-Checked November 2026. Transparency tools change often, and most of their detail is driven by EU law (the Digital Services Act), so coverage differs sharply between EU and non-EU markets. If a tool behaves differently from what is described here, trust what you see and note the difference in the briefing.
+Checked November 2026; the LinkedIn and Microsoft entries were re-checked against the platforms' own documentation in December 2026. Transparency tools change often, and most of their detail is driven by EU law (the Digital Services Act), so coverage differs sharply between EU and non-EU markets. If a tool behaves differently from what is described here, trust what you see and note the difference in the briefing.
 
 ## Contents
 1. Access: how to actually read these tools
@@ -10,6 +10,7 @@ Checked November 2026. Transparency tools change often, and most of their detail
 5. Third-party coverage
 6. Other demand signals
 7. Paywalled tools: what to say when you cannot reach them
+8. Sources
 
 ---
 
@@ -28,7 +29,9 @@ Say which channels you could and could not reach near the top of the briefing, n
 ### LinkedIn Ad Library — linkedin.com/ad-library
 - **Search by:** company or advertiser, payer, keyword, country, date.
 - **Shows for all ads:** creative, copy, format, advertiser and payer.
-- **Shows only for ads whose targeting includes the EU:** run dates, an impressions band, the split of impressions by country, and the targeting the advertiser chose.
+- **Shows only for ads whose targeting includes the EU:** run dates, an impressions band, the split of impressions by country, and the targeting the advertiser chose. The targeting shown includes whether the advertiser switched on predictive audiences or audience expansion, a useful read on how far the account relies on LinkedIn's automated targeting.
+- **Coverage window:** ads that ran from 1 June 2023, each kept for 1 year after its last impression. An empty result means no ad has been shown in roughly the past year, not that the company has never advertised on LinkedIn.
+- **Restricted ads:** where the law requires it, LinkedIn hides the preview, advertiser name and payer name, so these ads cannot be attributed to a company.
 - **Practical tip:** set the country filter to an EU market (Germany, Ireland, Netherlands) to surface dates and impressions for global campaigns. A UK-only or US-only search shows creative with no dates, so every ad looks the same age.
 - **Watch for:** loose advertiser matching (partners and resellers with similar names appear). Confirm the advertiser page. The payer field can reveal the agency running the account.
 - **Most useful for:** business-to-business offers, audience targeting by job function or seniority (EU ads), and how long a creative has survived.
@@ -49,7 +52,9 @@ Say which channels you could and could not reach near the top of the briefing, n
 - **Implication:** for a UK-only or US-only advertiser you see what is running today and nothing about what ran before. A thin result can mean "nothing running this week", not "never advertises here".
 
 ### Microsoft Ad Library — adlibrary.ads.microsoft.com
-- **Covers:** only ads served on Bing that received impressions in the EU or European Economic Area.
+- **Covers:** only ads served on Bing that received impressions in the EU or European Economic Area, recorded from June 2023. Microsoft describes it as a regulatory transparency tool, not a performance tool.
+- **Search by:** advertiser name, or words in the ad copy.
+- **Shows** (as listed in Microsoft's documentation for the library's API): the ad copy and landing page, the advertiser (with a verified flag) and payer, the first and last dates of impressions in the EU or European Economic Area, a total impressions range and each country's share of impressions. The last date can lag 1 to 3 days, so a recent end date does not prove an ad has stopped.
 - **Use when:** the company sells into Europe. Absence here says nothing about UK or US Bing activity.
 
 ### TikTok Commercial Content Library — library.tiktok.com
@@ -83,6 +88,7 @@ Engagement read: a high follower count with single-digit reactions per post usua
 - **Content engine:** blog or resource hub publishing cadence (read dates on the index page), gated content (reports, guides), webinars, newsletters.
 - **Search presence without paid tools:** run searches for the company's core category terms and note whether the company appears on page one; run "site:" searches to gauge the size of the content library; check whether competitors appear for the company's own brand name.
 - **Share of search:** a Google Trends comparison of the company against its competitor set. Follow the method and limits in `demand-proxies.md`; low-volume brands show as 0 and are recorded as not measurable.
+- **AI answers in search:** whether Google's AI Overviews and AI Mode, ChatGPT search and similar tools name or cite the company when buyers ask category questions. Follow the method in `ai-search-answers.md`, and read the domain's `/robots.txt` before concluding anything from absence.
 - **Messaging history:** the Wayback Machine (web.archive.org) shows how the homepage headline and positioning have changed. A recent repositioning is a strong strategic signal.
 
 ## 5. Third-party coverage
@@ -103,4 +109,11 @@ Engagement read: a high follower count with single-digit reactions per post usua
 
 ## 7. Paywalled tools: what to say when you cannot reach them
 
-Similarweb (traffic and channel mix estimates), Semrush and Ahrefs (organic and paid search estimates) and paid ad-intelligence tools are mostly behind paywalls. Do not cite figures you have not seen. Instead, name the tool and the specific report that would close the gap, for example "Semrush organic keywords report for the domain would confirm whether category rankings are growing".
+Similarweb (traffic and channel mix estimates), Semrush and Ahrefs (organic and paid search estimates), paid ad-intelligence tools and AI visibility trackers are mostly behind paywalls. Do not cite figures you have not seen. Instead, name the tool and the specific report that would close the gap, for example "Semrush organic keywords report for the domain would confirm whether category rankings are growing".
+
+## 8. Sources
+
+- LinkedIn Marketing Solutions Help, *LinkedIn's Ad Library*: https://www.linkedin.com/help/lms/answer/a1517918
+- LinkedIn Help, *Ad Library targeting parameters and impressions*: https://www.linkedin.com/help/linkedin/answer/a1620070
+- Microsoft Learn, *Ad Library API*: https://learn.microsoft.com/en-us/advertising/guides/ad-library-api
+- Google Advertising Policies Help, *Ads transparency*: https://support.google.com/adspolicy/answer/13733850
