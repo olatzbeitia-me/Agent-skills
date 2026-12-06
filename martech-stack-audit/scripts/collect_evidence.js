@@ -185,6 +185,38 @@
     const t = (f.title || f.name || f.id || '').slice(0, 50);
     return h || t ? `${h || 'inline'} | ${t}` : null;
   })).slice(0, 25);
+  // A sandboxed frame without allow-same-origin runs in an opaque origin: its scripts, globals and requests
+  // never reach this collector. Shopify runs custom pixels (and any Tag Manager container added as one) this way.
+  const sandboxedFrames = uniq(iframes.filter((f) => f.hasAttribute('sandbox')
+    && !(f.getAttribute('sandbox') || '').toLowerCase().split(/\s+/).includes('allow-same-origin'))
+    .map((f) => {
+      const src = f.getAttribute('src') || f.getAttribute('data-src');
+      const h = (src && hostOf(src)) || 'inline';
+      const t = (f.name || f.title || f.id || '').slice(0, 60);
+      const tokens = (f.getAttribute('sandbox') || '').trim().replace(/\s+/g, ' ') || 'no permissions';
+      return `${h}${t ? ' | ' + t : ''} [sandbox ${tokens}]`;
+    })).slice(0, 10);
+
+  // ---- Shopify Customer Privacy API: whether the store's sandboxed pixels are allowed to run yet ----
+  // Read through Shopify's documented methods only (never its cookies). Values are this visitor's own choice.
+  const shopifyPrivacy = [];
+  safe(() => {
+    if (!window.Shopify || typeof window.Shopify !== 'object') return;
+    const cp = window.Shopify.customerPrivacy;
+    if (!cp) { shopifyPrivacy.push('Customer Privacy API not loaded on this page (pixel permissions unknown)'); return; }
+    const call = (name) => safe(() => (typeof cp[name] === 'function' ? cp[name]() : undefined), undefined);
+    const choice = call('currentVisitorConsent');
+    if (choice && typeof choice === 'object') {
+      shopifyPrivacy.push('visitor choice ' + ['marketing', 'analytics', 'preferences', 'sale_of_data']
+        .map((k) => `${k} ${choice[k] === 'yes' || choice[k] === 'no' ? choice[k] : 'not set'}`).join(', '));
+    }
+    const allowed = [['marketing', 'marketingAllowed'], ['analytics', 'analyticsProcessingAllowed'],
+      ['preferences', 'preferencesProcessingAllowed'], ['sale of data', 'saleOfDataAllowed']]
+      .map(([label, fn]) => [label, call(fn)]).filter(([, v]) => typeof v === 'boolean');
+    if (allowed.length) shopifyPrivacy.push('allowed now ' + allowed.map(([l, v]) => `${l} ${v ? 'yes' : 'no'}`).join(', '));
+    const banner = call('shouldShowBanner');
+    if (typeof banner === 'boolean') shopifyPrivacy.push(`shouldShowBanner ${banner ? 'yes' : 'no'}`);
+  });
 
   // ---- Page response headers and Content Security Policy hosts ----
   const headers = [];
@@ -295,8 +327,10 @@
     ['SESSION STORAGE KEYS', sessionKeys],
     ['DATA LAYER EVENTS', uniq(dataLayerEvents)],
     ['GOOGLE TAG COMMANDS', uniq(gtagCommands)],
+    ['SHOPIFY PRIVACY', shopifyPrivacy],
     ['FORMS', forms],
     ['IFRAMES', iframeInfo],
+    ['SANDBOXED FRAMES (contents hidden)', sandboxedFrames],
     ['HEADERS', headers],
     ['CSP HOSTS', cspHosts],
     ['META', metas],
@@ -327,7 +361,7 @@
   window.__martechAudit = {
     text: `${header}\n${body}`,
     full: clean(full),
-    data: { site, thirdParty, ids, globals, cookieNames, forms, iframeInfo, headers, cspHosts, metas, markers, subdomains, externalLinks },
+    data: { site, thirdParty, ids, globals, cookieNames, shopifyPrivacy, forms, iframeInfo, sandboxedFrames, headers, cspHosts, metas, markers, subdomains, externalLinks },
   };
   return window.__martechAudit.text;
 })();

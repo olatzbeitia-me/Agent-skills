@@ -1,0 +1,47 @@
+# 2026-12-06: martech-stack-audit
+
+**Date:** 6 December 2026
+**Agent:** [martech-stack-audit](../martech-stack-audit/)
+**Why this agent:** 2 `improve/` pull requests were open (marketing-leadership-development and marketing-performance-audit), so those 2 agents count as reviewed today. Every other agent has been reviewed at least once; this one has the oldest log date (23 November 2026).
+
+## What changed
+
+1. **UK consent findings read against the rules in force since 5 February 2026 (method and reference).** The skill reported any cookie set before a consent choice on a UK or EU site as the finding worth reporting. UK law now lets a site store data used only for statistics that improve the site without consent, provided it explains this and offers a simple, free way to object. Advertising storage is still never covered. So the old rule could present a lawful UK analytics set-up as tracking without permission. `SKILL.md` step 1 now asks the auditor to keep analytics and advertising apart on UK sites: report analytics storage before the choice together with whether an objection route exists, keep advertising storage as the finding, and report analytics that continues after the auditor switches it off. Step 2 now tells the auditor to switch off any analytics toggle that is on by default, and the summary guidance excludes analytics-only storage with an objection route from "before consent" gaps. `references/fingerprints.md` section 15 records what the regulator's guidance says about objecting, what the exception never covers, third-party analytics, the facts an auditor can see and record, and the regulator's May 2026 advice on low-risk advertising (with a note that nothing had changed yet). Section 27 gains the matching false positive. The skill still gives no legal opinion: whether the exception applies depends on contracts and settings an outside visitor can't see.
+2. **Shopify's hidden pixels no longer read as "not detected" (method, reference and code).** Shopify runs app pixels in web workers and custom pixels, including a Google Tag Manager container added as a custom pixel, in sandboxed frames. Where the store requires consent, usually in the UK and the European Economic Area, they don't run until the visitor allows them. The collector could see none of this, so an audit of a UK Shopify store could list advertising and analytics as "Not detected". `scripts/collect_evidence.js` now:
+   - reports `SHOPIFY PRIVACY`: the visitor's consent choice and what processing is allowed now, read only through the documented methods of Shopify's Customer Privacy API (never its cookies, and never the methods that record consent or return a consent ID or region), or that the API isn't loaded;
+   - reports `SANDBOXED FRAMES (contents hidden)`: frames with a `sandbox` attribute that lacks `allow-same-origin`, whose contents the collector can't see.
+
+   `SKILL.md` gains a short paragraph telling the auditor where to look instead and not to write "Not detected" for advertising or analytics on a Shopify store without stating the limit. `references/fingerprints.md` section 16 explains both sandboxes, the consent behaviour, why `scripts/site_checks.js` misses a Tag Manager container added as a custom pixel, and how to report. Section 27 gains the matching false positive.
+3. **Tests.** 7 new tests use 2 fictional Shopify pages. 1 has the Customer Privacy API, a sandboxed custom pixel frame and a video frame that keeps its own origin; the other has no API loaded. 5 of them check the consent choice, the processing allowed now, the "not loaded" message, the sandboxed frame line, and that the collector never calls the methods that change or identify consent. The other 2 guard against false alarms: no Shopify line on other sites, and no sandbox warning for a frame that keeps its own origin. Against the previous collector 5 of the 7 fail (the 5 new features); all 18 tests pass now.
+
+`SKILL.md` grows from 194 to 198 lines; the description is unchanged (770 characters).
+
+## Why
+
+- The Information Commissioner's Office guidance on storage and access technologies, finalised in April 2026, sets out 5 exceptions to the consent rule. For the statistical purposes exception, the site must explain the storage and offer a simple, free way to object. A toggle that is on by default and can be switched off is one acceptable route, and the storage must stop once someone objects. The guidance says plainly that no advertising purpose is covered, naming ad measurement, conversions shared with advertising partners and frequency capping, and that recordings of individual visitors and tracking across services need consent. Each of these maps to something an auditor can observe, so the skill can stay factual without new legal opinion.
+- The Data (Use and Access) Act 2025 (Commencement No. 6) Regulations 2026 brought section 112 and Schedule 12, the storage and access changes, into force on 5 February 2026. GOV.UK's commencement plan records that the Information Commissioner's Office's functions passed to the Information Commission on 30 September 2026, so the reference names both.
+- The regulator's May 2026 advice to government proposes letting some low-risk, contextual advertising run without consent, but states that nothing has changed yet. The reference records this so a future reader checks for later changes rather than assuming the rule is fixed.
+- Shopify's developer documentation says app pixels load in a "strict" sandbox built on web workers and custom pixels in a "lax" sandbox, an iframe allowing only scripts and forms. Shopify's Help Centre says a Tag Manager container added as a custom pixel runs inside the sandbox, and that where consent is required pixels run only once the visitor grants the permissions they need (marketing and analytics by default). Shopify's Customer Privacy API documentation lists the read methods the collector now uses and warns against reading Shopify's cookies directly.
+- A check in headless Chromium during this review confirmed the blind spot. A request from a web worker and a request from a sandboxed frame both reached the browser's network layer, but neither appeared in the page's resource list, which is what the collector reads. That is why the skill points the auditor to the browser's network requests.
+
+## Considered and rejected
+
+- **Reading Shopify's pixel configuration from the page source.** Storefront pages may carry the configured pixels in their source, which would name them even before consent, but Shopify doesn't document any such format and it wasn't verified in this run. A parser built on a guess could break silently or misreport, so the collector uses only the documented Customer Privacy API.
+- **Reading `getRegion()` or `consentId()` from the Customer Privacy API.** The region is the auditor's own location and the consent ID identifies the auditor's visit; neither says anything about the site's stack. A test makes sure the collector never calls them, or `setTrackingConsent`, which would change the evidence.
+- **Equivalent rules for EU sites.** The UK change is specific to the UK. EU member states' regulators take different positions on analytics without consent, and none were researched in this run, so the EU wording is unchanged.
+- **Labelling UK pre-consent analytics as compliant or not.** Whether the exception applies depends on the analytics provider's role and settings, which an outside visitor can't see. The skill records the observable facts instead.
+- **Telling auditors to accept cookies on Shopify stores to see the pixels.** Accepting still needs the person's say-so under the skill's rules of engagement; the reference says how to rate pixels seen after an approved acceptance.
+
+## Noticed outside this agent
+
+- The `pardot-to-hubspot-migration/SKILL.md` description, flagged earlier as over Anthropic's 1,024-character limit, is now within it; every agent's description passes that check.
+
+## Sources
+
+- Information Commissioner's Office, *What are the exceptions?* (guidance on the use of storage and access technologies): https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-the-use-of-storage-and-access-technologies/what-are-the-exceptions/
+- Information Commissioner's Office, *Final storage and access technologies guidance published* (29 April 2026): https://ico.org.uk/about-the-ico/media-centre/news-and-blogs/2026/04/final-storage-and-access-technologies-guidance-published/
+- Information Commissioner's Office, *Our advice to government on potential changes to online advertising rules* (18 May 2026): https://ico.org.uk/about-the-ico/media-centre/news-and-blogs/2026/05/our-advice-to-government-on-potential-changes-to-online-advertising-rules/
+- legislation.gov.uk, *The Data (Use and Access) Act 2025 (Commencement No. 6 and Transitional and Saving Provisions) Regulations 2026*, regulation 2: https://www.legislation.gov.uk/uksi/2026/82/regulation/2/made, and GOV.UK, *Data Use and Access Act 2025: plans for commencement*: https://www.gov.uk/guidance/data-use-and-access-act-2025-plans-for-commencement
+- Shopify developer documentation, *About web pixels*: https://shopify.dev/docs/apps/build/marketing-analytics/pixels
+- Shopify Help Centre, *How pixels work*: https://help.shopify.com/en/manual/promoting-marketing/pixels/overview
+- Shopify developer documentation, *Customer Privacy API*: https://shopify.dev/docs/api/customer-privacy
