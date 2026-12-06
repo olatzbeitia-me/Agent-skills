@@ -56,7 +56,46 @@ STANDARD_PAGE = """<!doctype html>
 <img src="https://region1.google-analytics.com/g/collect?v=2&tid=G-TEST67890" alt="">
 </body></html>"""
 
-PAGES = {"/first-party": FIRST_PARTY_PAGE, "/standard": STANDARD_PAGE}
+# A Shopify store after the visitor declined: the Customer Privacy API is loaded, a custom pixel runs in a
+# sandboxed frame, and a video player sits in a frame that keeps its own origin. Every API call is recorded,
+# so the tests can check the collector only reads consent and never records it.
+SHOPIFY_PAGE = """<!doctype html>
+<html><head><title>Fixture: Shopify store</title>
+<script>
+  window.__privacyCalls = [];
+  const record = (name, value) => function () { window.__privacyCalls.push(name); return value; };
+  window.Shopify = {
+    shop: 'fixture-store.myshopify.com',
+    customerPrivacy: {
+      currentVisitorConsent: record('currentVisitorConsent', {marketing: 'no', analytics: 'no', preferences: '', sale_of_data: ''}),
+      marketingAllowed: record('marketingAllowed', false),
+      analyticsProcessingAllowed: record('analyticsProcessingAllowed', false),
+      preferencesProcessingAllowed: record('preferencesProcessingAllowed', true),
+      saleOfDataAllowed: record('saleOfDataAllowed', true),
+      shouldShowBanner: record('shouldShowBanner', false),
+      setTrackingConsent: record('setTrackingConsent', undefined),
+      consentId: record('consentId', 'fixture-consent-id'),
+      getRegion: record('getRegion', 'GBENG'),
+    },
+  };
+</script>
+</head><body>
+<iframe name="fixture-custom-pixel-sandbox" sandbox="allow-scripts allow-forms" src="/sandbox/pixel"></iframe>
+<iframe title="Fixture video" sandbox="allow-scripts allow-same-origin" src="https://player.video.example/embed/1"></iframe>
+</body></html>"""
+
+# A Shopify store whose theme has not loaded the Customer Privacy API.
+SHOPIFY_NO_API_PAGE = """<!doctype html>
+<html><head><title>Fixture: Shopify store without the privacy API</title>
+<script>window.Shopify = {shop: 'fixture-store.myshopify.com'};</script>
+</head><body></body></html>"""
+
+PAGES = {
+    "/first-party": FIRST_PARTY_PAGE,
+    "/standard": STANDARD_PAGE,
+    "/shopify": SHOPIFY_PAGE,
+    "/shopify-no-api": SHOPIFY_NO_API_PAGE,
+}
 
 
 def handle(route):
@@ -102,7 +141,8 @@ class CollectEvidenceTest(unittest.TestCase):
                 page.wait_for_timeout(300)
                 text = page.evaluate(SCRIPT)
                 site = page.evaluate("window.__martechAudit.data.site")
-                cls.results[path] = {"text": text, "site": site}
+                calls = page.evaluate("window.__privacyCalls || []")
+                cls.results[path] = {"text": text, "site": site, "privacy_calls": calls}
                 context.close()
         finally:
             browser.close()
@@ -167,6 +207,48 @@ class CollectEvidenceTest(unittest.TestCase):
         commands = self.standard("GOOGLE TAG COMMANDS")
         self.assertIn("consent default", commands)
         self.assertNotIn("queued after", commands)
+
+    # ---- Shopify: sandboxed pixels and the Customer Privacy API ----
+
+    def shopify(self, title):
+        return section(self.results["/shopify"]["text"], title)
+
+    def test_shopify_visitor_choice_reported(self):
+        self.assertIn(
+            "visitor choice marketing no, analytics no, preferences not set, sale_of_data not set",
+            self.shopify("SHOPIFY PRIVACY"),
+        )
+
+    def test_shopify_processing_allowed_now_reported(self):
+        self.assertIn(
+            "allowed now marketing no, analytics no, preferences yes, sale of data yes",
+            self.shopify("SHOPIFY PRIVACY"),
+        )
+        self.assertIn("shouldShowBanner no", self.shopify("SHOPIFY PRIVACY"))
+
+    def test_shopify_privacy_api_only_read(self):
+        calls = set(self.results["/shopify"]["privacy_calls"])
+        self.assertIn("currentVisitorConsent", calls)
+        self.assertFalse(calls & {"setTrackingConsent", "consentId", "getRegion"}, calls)
+
+    def test_shopify_without_privacy_api_says_so(self):
+        self.assertIn(
+            "Customer Privacy API not loaded on this page (pixel permissions unknown)",
+            section(self.results["/shopify-no-api"]["text"], "SHOPIFY PRIVACY"),
+        )
+
+    def test_no_shopify_section_on_other_sites(self):
+        self.assertEqual(self.standard("SHOPIFY PRIVACY"), "")
+
+    def test_sandboxed_frame_without_same_origin_reported(self):
+        self.assertIn(
+            "www.example.co.uk | fixture-custom-pixel-sandbox [sandbox allow-scripts allow-forms]",
+            self.shopify("SANDBOXED FRAMES (contents hidden)"),
+        )
+
+    def test_sandboxed_frame_with_same_origin_not_reported(self):
+        self.assertNotIn("player.video.example", self.shopify("SANDBOXED FRAMES (contents hidden)"))
+        self.assertIn("player.video.example | Fixture video", self.shopify("IFRAMES"))
 
 
 if __name__ == "__main__":

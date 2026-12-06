@@ -45,11 +45,12 @@ Open a new tab for the audit. Some browser tools only record network requests fr
 What loads before any consent choice is a finding, but read it carefully, because Google's tags can be set up to load before a choice:
 - **Google tags in advanced consent mode** load straight away with consent set to denied by default, and send measurements without cookies until the visitor chooses. If `GOOGLE TAG COMMANDS` shows a `consent default` with storage denied and no Google analytics or advertising cookies (`_ga`, `_gcl_au`) are set yet, report "Google tags load before consent in advanced consent mode (no cookies until consent)", not tracking before consent. In basic consent mode, Google tags don't load until the choice.
 - **Cookies set, or other vendors' pixels sending requests, before the choice** are the finding worth reporting for a UK or EU site. Report them factually and don't offer a legal opinion.
+- **UK sites: keep analytics and advertising apart.** Since 5 February 2026, UK rules let a site store data used only for statistics that improve the site without consent, if it explains this and offers a simple, free way to object (for example, an analytics toggle switched on by default). Nothing used for advertising, including conversion measurement, is covered. So for a UK site, report analytics storage before the choice together with whether an objection route exists, keep advertising storage before the choice as the finding, and in step 2 report analytics requests that continue after you switch analytics off. `references/fingerprints.md` section 15 has the detail.
 - Note the consent set-up for the data maturity summary: which of Google's four consent types the default sets (`ad_storage`, `analytics_storage`, `ad_user_data`, `ad_personalization`), and whether the collector reports a `consent default queued after config` (Google asks for the default before any tag uses consent). `references/fingerprints.md` section 15 has the detail, including Microsoft Advertising's own consent mode.
 
 ### 2. Homepage after the consent choice and a full scroll
 
-Make the consent choice (reject non-essential unless told otherwise), then scroll to the bottom in steps, pausing briefly at each, and wait about ten seconds at the end. Scroll-depth tags, lazy-loaded embeds, timed or exit-intent popups and chat widgets often appear only then. Run the collector and read network requests again. Check the footer for badges and credits: payment logos, review widgets, "powered by" lines, app-store links, accessibility tools, certifications.
+Make the consent choice (reject non-essential unless told otherwise, and switch off any analytics toggle that is on by default), then scroll to the bottom in steps, pausing briefly at each, and wait about ten seconds at the end. Scroll-depth tags, lazy-loaded embeds, timed or exit-intent popups and chat widgets often appear only then. Run the collector and read network requests again. Check the footer for badges and credits: payment logos, review widgets, "powered by" lines, app-store links, accessibility tools, certifications.
 
 ### 3. Key pages
 
@@ -104,7 +105,8 @@ Stop when new pages stop producing new tools. Eight to twelve pages is usually e
 - `GLOBALS`: known vendor objects on the page
 - `COOKIES`, `LOCAL STORAGE KEYS`, `SESSION STORAGE KEYS`: names only, never values
 - `DATA LAYER EVENTS` and `GOOGLE TAG COMMANDS` (consent mode defaults and updates, a default queued too late, configured Google tag IDs and any server container host)
-- `FORMS` (where they post, vendor hints, field count), `IFRAMES` (host and title)
+- `SHOPIFY PRIVACY` (on Shopify stores: the visitor's consent choice and what processing Shopify allows now)
+- `FORMS` (where they post, vendor hints, field count), `IFRAMES` (host and title), `SANDBOXED FRAMES` (frames whose contents the collector can't see)
 - `HEADERS` (server, content delivery network and platform hints) and `CSP HOSTS` (hosts the Content Security Policy allows)
 - `META`, `MARKERS` (framework and CMS), `COMMENTS`, `CREDITS` ("powered by" text), `BADGES`
 - `FIRST-PARTY SUBDOMAINS LINKED` and `EXTERNAL LINK HOSTS` (careers board, help centre, social profiles)
@@ -112,6 +114,8 @@ Stop when new pages stop producing new tools. Eight to twelve pages is usually e
 **Reading the output.** The first line gives the run number and the text length. The first run in a tab reports everything; later runs, on other pages or after scrolling or a consent choice, report only items not seen before, which is exactly the delta you need. Some JavaScript tools cut results off at around 1,000 characters (Claude in Chrome does); if so, read the rest with `window.__martechAudit.text.slice(900, 1800)`, then `slice(1700, 2600)` and so on. `window.__martechAudit.full` holds the complete view of the current page, and `window.__martechAudit.data` the structured data for one-off questions. If an earlier audit used the same tab, clear the memory first with `sessionStorage.removeItem('__martechAuditSeen')`. Claude in Chrome also blocks results that look like raw cookie or query-string data (`[BLOCKED: Cookie/query string data]`); both scripts format output to avoid this, so if you write your own one-off snippets, return names and hosts rather than `key=value` strings.
 
 Match what the collector returns against `references/fingerprints.md`. Global objects are hints, because some names are generic; pair them with a host, cookie or identifier before calling a tool confirmed. The collector can't see cookies the server marks HttpOnly, cookies set on vendor domains, or requests made inside cross-origin iframes; reading network requests covers some of that.
+
+**Shopify stores hide most of their pixels.** Shopify runs app pixels in web workers and custom pixels (including a Google Tag Manager container added as one) in sandboxed frames, and where the store requires consent (usually the UK and the European Economic Area) they wait until the visitor allows them. Their globals and requests never reach the collector, so an empty result proves nothing. Use `SHOPIFY PRIVACY`, `SANDBOXED FRAMES`, the browser's network requests and the cookie policy, and on a Shopify store don't write "Not detected" for advertising or analytics without stating this limit. `references/fingerprints.md` section 16 has the detail.
 
 If the JavaScript tool fails (some sites block it, some tools time out on long scripts), fall back to network requests and the browser's page-reading tool, and note the reduced coverage.
 
@@ -189,6 +193,6 @@ For the summary, keep each paragraph to two or three sentences and tie every cla
 - **Sales motion**: self-serve checkout and payments, versus demo booking, chat-to-sales and lead routing; which marketing automation pairs with which CRM.
 - **Personalisation maturity**: none; rules-based (popups, segments); experimentation; recommendations.
 - **Data maturity**: tag manager discipline; consent mode (basic or advanced, and whether all four Google consent types are set); first-party tagging (Google tag gateway or server-side tagging); customer data platform; product analytics.
-- **Overlaps, legacy and gaps**: two tools doing the same job, dead tags still loading, cookies set or other vendors' pixels firing before consent (not Google's cookieless measurements in advanced consent mode), obvious gaps for the business model. Where a gap might just be invisible to you (product analytics living inside a logged-in app, say), say so.
+- **Overlaps, legacy and gaps**: two tools doing the same job, dead tags still loading, cookies set or other vendors' pixels firing before consent (not Google's cookieless measurements in advanced consent mode, and on UK sites not analytics-only storage with a way to object), obvious gaps for the business model. Where a gap might just be invisible to you (product analytics living inside a logged-in app, say), say so.
 
 Label speculation as speculation, and don't recommend vendors unless asked.
