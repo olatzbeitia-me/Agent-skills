@@ -197,6 +197,20 @@
   "optimised_budget_after": 9187.4075,
   "conversions_now": 99.17973361022969,
   "conversions_after": 101.65113739370415,
+  "gain_range": {
+    "level": 0.9,
+    "resamples": 1000,
+    "seed": 0,
+    "change": [
+      -0.01123713958084116,
+      0.03869298200420723
+    ],
+    "conversions_gained": [
+      -1.0262583651989274,
+      3.83901578559464
+    ],
+    "share_without_gain": 0.156
+  },
   "settings": {
     "currency": "\u00a3",
     "lookback_weeks": 4,
@@ -207,6 +221,8 @@
     "min_r2": 0.3,
     "waste_weeks": 4,
     "reallocate_waste": false,
-    "allow_extrapolation": false
+    "allow_extrapolation": false,
+    "resamples": 1000,
+    "seed": 0
   }
 }

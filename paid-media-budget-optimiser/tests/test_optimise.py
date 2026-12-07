@@ -10,7 +10,7 @@ import optimise as op  # noqa: E402
 
 def settings(**overrides):
     base = dict(lookback_weeks=4, max_change=0.30, step=10.0, min_weeks=6, min_variation=0.10, min_r2=0.30,
-                waste_weeks=4, reallocate_waste=False, allow_extrapolation=False)
+                waste_weeks=4, reallocate_waste=False, allow_extrapolation=False, resamples=200, seed=0)
     base.update(overrides)
     return argparse.Namespace(**base)
 
@@ -106,9 +106,56 @@ class OptimiseTests(unittest.TestCase):
         r = op.analyse({("P", "dead"): rows}, settings())
         self.assertEqual(r["campaigns"][0]["status"], "waste")
 
+    def test_range_collapses_when_the_history_fits_exactly(self):
+        # every resample of a perfect curve refits the same curve, so there is nothing to be unsure about
+        data = {("P", "saturated"): exact_rows(1.0, 0.4, SPENDS), ("P", "efficient"): exact_rows(0.02, 0.9, SPENDS)}
+        r = op.analyse(data, settings())
+        point = r["conversions_after"] / r["conversions_now"] - 1
+        self.assertGreater(point, 0)
+        lo, hi = r["gain_range"]["change"]
+        self.assertAlmostEqual(lo, point, places=9)
+        self.assertAlmostEqual(hi, point, places=9)
+        self.assertEqual(r["gain_range"]["share_without_gain"], 0)
+        self.assertNotIn("includes no gain", op.render_markdown(r, "£"))
+
+    def test_range_brackets_the_prediction_and_reruns_match(self):
+        wobble = [1.06, 0.95, 1.03, 0.97, 1.05, 0.94, 1.02, 0.98]
+        noisy = [dict(row, conversions=row["conversions"] * w) for row, w in zip(exact_rows(1.0, 0.4, SPENDS), wobble)]
+        data = {("P", "saturated"): noisy, ("P", "efficient"): exact_rows(0.02, 0.9, SPENDS)}
+        first, second = op.analyse(data, settings()), op.analyse(data, settings())
+        point = first["conversions_after"] / first["conversions_now"] - 1
+        lo, hi = first["gain_range"]["change"]
+        self.assertLess(lo, hi)
+        self.assertLessEqual(lo, point)
+        self.assertGreaterEqual(hi, point)
+        self.assertEqual(first["gain_range"], second["gain_range"])
+        self.assertNotEqual(op.analyse(data, settings(seed=1))["gain_range"]["change"], [lo, hi])
+
+    def test_noisy_history_gives_a_range_that_includes_no_gain_and_the_report_says_so(self):
+        # two campaigns with nearly the same curve and heavy week-to-week noise: the small predicted gain
+        # from moving money between them cannot be told apart from noise
+        heavy = [1.5, 0.6, 1.4, 0.7, 1.3, 0.65, 1.45, 0.75, 1.35, 0.7]
+        spends = [800, 1000, 1200, 900, 1100, 1300, 700, 1000, 1250, 850]
+        a = [dict(row, conversions=row["conversions"] * w) for row, w in zip(exact_rows(0.5, 0.7, spends), heavy)]
+        b = [dict(row, conversions=row["conversions"] * w)
+             for row, w in zip(exact_rows(0.45, 0.72, spends), reversed(heavy))]
+        r = op.analyse({("P", "first"): a, ("P", "second"): b}, settings(min_r2=0.0))
+        self.assertGreater(r["conversions_after"], r["conversions_now"])
+        self.assertLessEqual(r["gain_range"]["change"][0], 0)
+        self.assertGreater(r["gain_range"]["share_without_gain"], 0)
+        self.assertIn("includes no gain", op.render_markdown(r, "£"))
+
+    def test_resamples_zero_turns_the_range_off(self):
+        data = {("P", "saturated"): exact_rows(1.0, 0.4, SPENDS), ("P", "efficient"): exact_rows(0.02, 0.9, SPENDS)}
+        r = op.analyse(data, settings(resamples=0))
+        self.assertIsNone(r["gain_range"])
+        report = op.render_markdown(r, "£")
+        self.assertNotIn("How sure is that?", report)
+        self.assertNotIn("the range above", report)
+
     def test_example_runs(self):
         data = op.load(HERE.parent / "examples" / "weekly-performance.csv")
-        r = op.analyse(data, settings(step=25.0))
+        r = op.analyse(data, settings(step=25.0, resamples=1000))
         statuses = sorted(c["status"] for c in r["campaigns"])
         self.assertEqual(statuses.count("waste"), 1)
         self.assertEqual(statuses.count("hold"), 1)
@@ -117,7 +164,11 @@ class OptimiseTests(unittest.TestCase):
                 self.assertFalse(c["beyond_history"], c["campaign"])
         report = op.render_markdown(r, "£")
         self.assertIn("## Recommended weekly budgets", report)
-        self.assertNotIn("90%", report)
+        self.assertNotIn("about 90%", report)  # the unsourced impression share threshold stays out
+        # the example's +2% is small next to the scatter in 12 weeks of history, and the report must say so
+        self.assertIn("How sure is that?", report)
+        self.assertLessEqual(r["gain_range"]["change"][0], 0)
+        self.assertIn("includes no gain", report)
 
 
 if __name__ == "__main__":
