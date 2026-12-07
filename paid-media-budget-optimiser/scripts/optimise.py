@@ -15,7 +15,9 @@ For each campaign this script:
   * moves budget in small steps from the campaign with the highest marginal cost to the one with the
     lowest, within a maximum change per campaign, keeping the total budget the same;
   * keeps each recommendation inside the range of weekly spend the curve was fitted on, because beyond
-    the lowest and highest spend in the history the curve is extrapolating rather than describing.
+    the lowest and highest spend in the history the curve is extrapolating rather than describing;
+  * puts a range on the predicted gain by refitting every curve on resamples of its own weeks and
+    re-scoring the same plan, so a small predicted gain can be told apart from noise in the history.
 
 Standard library only. Run:  python3 optimise.py --data weekly.csv --out output/plan
 """
@@ -25,6 +27,7 @@ import argparse
 import csv
 import json
 import math
+import random
 import statistics
 from collections import defaultdict
 from pathlib import Path
@@ -76,6 +79,49 @@ def marginal_cost(c: dict, spend: float) -> float:
         return 0.0
     slope = c["a"] * c["b"] * spend ** (c["b"] - 1)
     return 1 / slope if slope > 0 else float("inf")
+
+
+RANGE_LEVEL = 0.90  # share of resamples the reported range covers; Meridian's default credible interval is 90%
+
+
+def gain_range(campaigns: dict, opt: list[dict], resamples: int, seed: int) -> dict | None:
+    """Range of the predicted change in conversions for the recommended plan.
+
+    Each resample draws every campaign's weeks with replacement, refits its curve and predicts conversions at
+    current and recommended spend. The plan itself stays fixed: the question is how sure the history lets us be
+    that this plan beats the current split, not what a different plan would be.
+    """
+    if resamples <= 0 or not opt:
+        return None
+    rng = random.Random(seed)
+    changes, gains = [], []
+    for _ in range(resamples):
+        now = after = 0.0
+        for c in opt:
+            rows = campaigns[(c["platform"], c["campaign"])]
+            curve = None
+            for _attempt in range(50):  # a resample can repeat one week too often to fit; draw again
+                fit = fit_curve([rng.choice(rows) for _ in rows])
+                if fit["b"] is not None:
+                    curve = fit
+                    break
+            if curve is None:
+                curve = {"a": c["a"], "b": c["b"]}
+            curve["b"] = min(curve["b"], 1.0)  # same cap as the main fit
+            now += predicted(curve, c["current"])
+            after += predicted(curve, c["recommended"])
+        changes.append(after / now - 1 if now else 0.0)
+        gains.append(after - now)
+
+    def bounds(values):
+        tail = (1 - RANGE_LEVEL) / 2
+        values = sorted(values)
+        pick = lambda q: values[min(len(values) - 1, max(0, round(q * (len(values) - 1))))]  # noqa: E731
+        return [pick(tail), pick(1 - tail)]
+
+    return {"level": RANGE_LEVEL, "resamples": resamples, "seed": seed,
+            "change": bounds(changes), "conversions_gained": bounds(gains),
+            "share_without_gain": sum(g <= 0 for g in gains) / len(gains)}
 
 
 def analyse(campaigns: dict, args) -> dict:
@@ -176,10 +222,16 @@ def analyse(campaigns: dict, args) -> dict:
     budget = sum(c["current"] for c in opt)
     conv_now = sum(c["conv_now"] for c in opt)
     conv_after = sum(c["conv_after"] for c in opt)
+    uncertainty = gain_range(campaigns, opt, getattr(args, "resamples", 1000), getattr(args, "seed", 0))
     return {"campaigns": results, "optimised_budget_now": budget,
             "optimised_budget_after": sum(c["recommended"] for c in opt),
-            "conversions_now": conv_now, "conversions_after": conv_after,
+            "conversions_now": conv_now, "conversions_after": conv_after, "gain_range": uncertainty,
             "settings": {k: v for k, v in vars(args).items() if k not in ("data", "out")}}
+
+
+def pct(x: float) -> str:
+    text = f"{x:+.0%}"
+    return "0%" if text in ("+0%", "-0%") else text
 
 
 def render_markdown(r: dict, cur: str) -> str:
@@ -189,6 +241,7 @@ def render_markdown(r: dict, cur: str) -> str:
     hold = [c for c in r["campaigns"] if c["status"] == "hold"]
     waste = [c for c in r["campaigns"] if c["status"] == "waste"]
     lines = ["# Paid media budget reallocation", ""]
+    range_shown = False
     if opt and r["conversions_now"]:
         uplift = r["conversions_after"] / r["conversions_now"] - 1
         cpc_now = r["optimised_budget_now"] / r["conversions_now"]
@@ -199,6 +252,18 @@ def render_markdown(r: dict, cur: str) -> str:
         lines += [f"Across the {len(opt)} campaigns with readable history, {how} is predicted to lift conversions from "
                   f"{r['conversions_now']:.1f} to {r['conversions_after']:.1f} a week (**{uplift:+.0%}**), "
                   f"taking cost per conversion from {m(cpc_now)} to {m(cpc_after)}.", ""]
+        g = r.get("gain_range")
+        if g and r["conversions_after"] - r["conversions_now"] > 0.05:
+            lo, hi = g["change"]
+            range_shown = True
+            lines += [f"**How sure is that?** Refitting every curve on {g['resamples']:,} resamples of its own weeks "
+                      f"and re-scoring the same plan, the change falls between {pct(lo)} and {pct(hi)} in "
+                      f"{g['level']:.0%} of resamples.", ""]
+            if lo <= 0:
+                lines += [f"That range includes no gain at all (the plan did no better than the current split in "
+                          f"{g['share_without_gain']:.0%} of resamples), so the history cannot yet show that this "
+                          "plan beats what you are doing now. Treat the first step as a test of the prediction, "
+                          "not as a result.", ""]
     lines += ["## Recommended weekly budgets", "",
               "| Platform | Campaign | Now | Recommended | Change | Average cost per conversion | Cost of the next conversion: now → after |",
               "|---|---|---:|---:|---:|---:|---|"]
@@ -260,9 +325,14 @@ def render_markdown(r: dict, cur: str) -> str:
               "Judge each step over 2 weeks or 2 conversion cycles, whichever is longer, allowing for conversions "
               "that are reported late.",
               "- The curves describe the past. Seasonality, new creative, bidding changes or a competitor's push "
-              "can all change them.",
+              "can all change them"
+              + (". The range above cannot see any of that: it only measures how much the past weeks scatter, "
+                 "so the real uncertainty is at least that wide." if range_shown else "."),
               "- Conversions are only comparable if every platform counts them the same way, with similar "
-              "attribution windows. If one platform counts view-throughs and another does not, fix that first.", ""]
+              "attribution windows. If one platform counts view-throughs and another does not, fix that first.",
+              "- These are the conversions each platform reports, which include some that would have happened "
+              "without the ads. If a lift test has measured a campaign the plan moves, check the move against it; "
+              "if none has, a holdout test on the largest move is the way to find out.", ""]
     return "\n".join(lines)
 
 
@@ -282,6 +352,10 @@ def main() -> None:
     ap.add_argument("--allow-extrapolation", action="store_true",
                     help="Let recommendations go beyond the lowest and highest weekly spend in each campaign's "
                          "history, where the curve is extrapolating (not recommended)")
+    ap.add_argument("--resamples", type=int, default=1000,
+                    help="Resamples of each campaign's weeks used to put a range on the predicted gain; 0 turns "
+                         "the range off (default 1000)")
+    ap.add_argument("--seed", type=int, default=0, help="Seed for the resampling, so reruns match (default 0)")
     args = ap.parse_args()
     result = analyse(load(args.data), args)
     report = render_markdown(result, args.currency)

@@ -11,6 +11,7 @@ Most budget reviews rank campaigns by average cost per conversion and move money
 - Moves budget in small steps from the campaign where the next conversion is most expensive to the one where it is cheapest, within a cap per campaign (30% by default), keeping the total the same.
 - Stays inside the spend levels each campaign has actually run at. Beyond its lowest and highest weekly spend a curve is guessing, so a campaign that reaches that edge stops there and the report suggests a test to extend it.
 - Refuses to guess when the history cannot support it: too few weeks, spend that barely varied, or a poor fit. Those campaigns are held, with a spend test to make them readable.
+- Puts a range on the predicted gain. Every curve is refitted on 1,000 resamples of its own weeks and the same plan is scored again; if the range includes no gain, the report says the history cannot yet show the plan beats the current split, and the first step becomes a test.
 - Flags spend with no conversions in recent weeks, and tells you to check tracking before pausing.
 
 ## Example output
@@ -18,6 +19,8 @@ Most budget reviews rank campaigns by average cost per conversion and move money
 12 weeks of fictional data across Google Ads, Microsoft Ads, Meta and LinkedIn. Full report: [`examples/output/budget-plan.md`](examples/output/budget-plan.md).
 
 > Same total (£9,187 a week), predicted conversions from 99.2 to 101.7 a week (**+2%**), cost per conversion from £93 to £90.
+>
+> **How sure is that?** Refitting every curve on 1,000 resamples of its own weeks, the change falls between -1% and +4% in 90% of resamples. That range includes no gain at all, so the history cannot yet show that this plan beats the current split. Treat the first step as a test of the prediction, not as a result.
 >
 > | Campaign | Now | Recommended | Average cost per conversion | Cost of the next conversion: now → after |
 > |---|---:|---:|---:|---|
@@ -47,6 +50,8 @@ The input format and the checks to make before acting are in [`SKILL.md`](SKILL.
 ## Limits
 
 - The curves describe the past. Seasonality, new creative, bidding changes or a competitor's push can change them.
+- The range on the predicted gain only measures how much the past weeks scatter around each curve. It cannot see the changes above, and 10 to 16 weeks is a small sample, so the real uncertainty is at least that wide.
+- The curves use the conversions each platform reports, not the ones the ads caused. A lift test is the way to check the second; the skill instructions tell Claude to ask for one before a large move.
 - It cannot see impression share, audience saturation or frequency. The skill instructions tell Claude to check those before recommending a move.
 - Keeping inside each campaign's spend history makes the plan cautious: a campaign whose spend has only ever varied a little cannot be moved far until a test widens its history. `--allow-extrapolation` lifts the limit and flags every move that goes beyond the history.
 - Conversions must mean the same thing on every platform, with similar attribution windows.
