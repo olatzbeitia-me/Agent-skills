@@ -7,7 +7,7 @@ A new category, moving quickly. Verify availability in the business's market bef
 - Advertisers usually supply campaigns and assets; the platform decides placement and often generates or adapts the wording.
 
 ## Google: AI Overviews and AI Mode
-Reached through existing Google Ads campaigns using AI-powered matching (broad match, AI Max, Performance Max), not a separate buy. Ads in AI Mode: UK planned for Q4 2026, not yet live (Google, 28 October 2026). New AI Mode formats in testing. Full detail in `google-search-and-shopping.md`.
+Reached through existing Search, Shopping and Performance Max campaigns, not a separate buy. AI-powered matching (broad match, AI Max, Performance Max) widens the questions an ad can match; exact and phrase match keywords qualify only for queries with clear commercial intent. Ads within AI Mode: UK planned for Q4 2026 (Google, 28 October 2026) and still not listed on Google's help page in December 2026. New AI Mode formats in testing. Full detail in `google-search-and-shopping.md`.
 
 ## Microsoft Copilot
 Ads in Copilot come from Microsoft Advertising campaigns and assets. Microsoft has also talked publicly about Copilot checkout and brand agents. *Reported and from Microsoft blog headlines; details not verified.* See `microsoft-advertising.md`.
