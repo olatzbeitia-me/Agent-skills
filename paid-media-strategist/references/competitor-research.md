@@ -59,6 +59,7 @@ Semrush, SpyFu and Similarweb (search keywords and traffic estimates), Adthena (
    - Channels present (with label and date)
    - Messaging angles: price, speed, trust or regulation, product breadth, integrations, service, customer proof, sustainability, local presence
    - Formats: video length and style, static, carousel, document, thought leader posts, creator content
+   - Branding and craft: whose ad a viewer would take it for, which brand cues appear and when, and whether it is built for its placement (the lens in `creative-review.md`; label as inference)
    - Offers and calls to action: free trial, demo, calculator, guide, discount, event
    - Funnel emphasis: activation that captures demand (search, retargeting, lead forms) versus brand-building that creates it (video, connected TV, creators); see "Two roles" in `market-research.md`
    - Markets and languages
@@ -68,12 +69,13 @@ Semrush, SpyFu and Similarweb (search keywords and traffic estimates), Adthena (
    - A channel where the audience is but competitors aren't (or are weak)
    - Keyword territories competitors don't cover, or cover with weak ads
    - Formats competitors use badly or not at all
+   - Branding the category leaves open: ads that look and sound alike, where distinct cues used early and consistently would stand out
    - Places where competitors are strong and the company should not try to win head-on
 
 ## Output table
 
-| Competitor | Channels (label, date) | Lead messaging angle | Formats | Notable absences | Opening for us |
-|---|---|---|---|---|---|
+| Competitor | Channels (label, date) | Lead messaging angle | Formats | Branding (inference) | Notable absences | Opening for us |
+|---|---|---|---|---|---|---|
 
 ## Rules of fair play (UK)
 

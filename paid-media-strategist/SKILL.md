@@ -46,6 +46,8 @@ Read `references/competitor-research.md`. Check the public ad libraries directly
 
 As you go, **capture the evidence**: for the three to eight ads that best show each competitor's approach (and the ads your ideas refer to), save a cropped screenshot to disk and note the ad's direct link (Meta `?id=` link, LinkedIn `/ad-library/detail/` link, Google Transparency Centre search link). The reference file explains how. If screenshots fail twice in a row, stop capturing, keep the links, and say in the report which images are missing.
 
+Then judge each captured ad, the company's own included, with the lens in `references/creative-review.md`: would a viewer know whose ad it is, is it built for where it runs, and does what it asks suit its role? A category whose ads look alike, so that viewers could credit any of them to the leader, is an opening; strong competitor cues are a reason not to imitate.
+
 ### 4. Check the channels and the latest news
 For every channel that could plausibly suit this business, read its primer in `references/channels/`, then check its official news sources (listed in each primer and in `references/sources.md`) for anything that changes the picture: new formats, retired features, market availability, policy changes in this category. Three to eight checks is typical. Use the primer's "Recent developments" as a starting point, never as a substitute for checking.
 
@@ -59,7 +61,7 @@ Follow the report structure below, in a format that shows the screenshots (see "
 Go through this list against the draft. Fix anything that fails and go through it again; deliver only when every item passes, or when a gap that can't be closed is stated under "Gaps in the research".
 - Every idea links to the evidence it rests on, states its role, and would not read the same for a different company.
 - Every platform feature, format or market availability an idea depends on was confirmed at the platform's own source during this research and is dated; otherwise it is labelled reported, or the idea is dropped.
-- Every ad mentioned has a screenshot and a direct library link, or is listed as missing.
+- Every ad mentioned has a screenshot and a direct library link, or is listed as missing; every judgement about its branding or craft rests on that screenshot and is labelled (inference).
 - No figure about the business is invented; derived figures show their arithmetic; no benchmark is quoted from memory.
 - "Reported", "(inference)" and "assumed" are used where, and only where, they apply.
 - It is still a research report with ideas: no timeline, owners, effort scores or budget split have crept in.
@@ -84,8 +86,8 @@ Access: [one line on what you could and couldn't see]
 [Who decides and who influences; triggers; how they search, compare and choose; their language and objections; where they spend attention]
 
 ## Competitors' advertising
-[Table: competitor · where seen (linked to the library search) · lead angle · offer · not seen]
-[Then one short subsection per competitor: screenshot(s) embedded, a caption line with the direct link(s) and date, two or three bullets on what it shows]
+[Table: competitor · where seen (linked to the library search) · lead angle · offer · branding (inference) · not seen]
+[Then one short subsection per competitor: screenshot(s) embedded, a caption line with the direct link(s) and date, two or three bullets on what it shows, including how well it is branded]
 [What the pattern tells us; gaps]
 
 ## Channel landscape for this business

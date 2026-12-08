@@ -36,7 +36,7 @@ Spread ideas across types so the set isn't just "use channel X":
 - **Channel**: a channel or placement that suits these buyers for a reason found in the research
 - **Audience**: a segment that is underserved, newly emerging or poorly targeted by competitors
 - **Message or angle**: a truth about the buyer or market that competitors aren't using
-- **Format or creative**: a format that suits how these buyers consume or decide
+- **Format or creative**: a format that suits how these buyers consume or decide, or a branding gap found with the lens in `creative-review.md`
 - **Offer**: what the ad invites people to do (a tool, a research report, a workshop, a free tier, a migration guarantee)
 - **Timing**: built around a moment found in step 4
 - **Learning**: a small test that would answer an important open question
