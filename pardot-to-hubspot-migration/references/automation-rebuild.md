@@ -100,7 +100,7 @@ Whatever the pattern, make sure nobody receives the same email from both systems
 | Assign to user / queue / via active assignment rule | See §7 |
 | Change field value / add tag | Workflow set property |
 | Adjust score | Scoring tool rule |
-| Create Salesforce task | HubSpot task (synced if task sync is on) or let Salesforce create it with a flow |
+| Create Salesforce task | HubSpot task, synced by timeline sync or by the two-way activity sync if that is on (`hubspot-salesforce-integration.md` §9), or let Salesforce create it with a flow |
 | Register for webinar connector event | The webinar app's own form integration |
 
 **Page actions** → workflow with a page-view enrolment trigger, or engagement-score rule on page views; HubSpot tracking code must be on those pages.
