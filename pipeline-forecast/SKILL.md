@@ -1,6 +1,6 @@
 ---
 name: pipeline-forecast
-description: Forecasts a quarter's marketing-sourced pipeline from funnel history, shows low, base and high scenarios, sizes the gap to target, and tests which single lever could realistically close it. Use when asked whether marketing will hit its pipeline number, to build or explain a pipeline forecast, to plan what to change after a missed or at-risk target, or to prepare a quarterly business review.
+description: Forecasts a quarter's marketing-sourced pipeline from funnel history, shows low, base and high scenarios, checks how far the same method has missed on recent months, sizes the gap to target, and tests which single lever could realistically close it. Use when asked whether marketing will hit its pipeline number, to build or explain a pipeline forecast, to plan what to change after a missed or at-risk target, or to prepare a quarterly business review.
 ---
 
 # Pipeline forecast
@@ -13,7 +13,7 @@ The maths lives in `scripts/forecast.py` (Python 3, standard library only). Your
 
 You need two files. Ask for what is missing; do not invent numbers.
 
-**Funnel history** (`funnel.csv`), one row per month, at least 3 months before the quarter (6 is better), plus any months of the current quarter that have already happened:
+**Funnel history** (`funnel.csv`), one row per month, at least 3 months before the quarter (6 is better), plus any months of the current quarter that have already happened. Ask for 9 or more if they exist: the script replays the method on every month that has 3 earlier months behind it, so longer history gives a track record worth reading.
 
 ```
 month,leads,mqls,sqls,opportunities,pipeline_value
@@ -49,6 +49,8 @@ This writes `output/forecast.md` (the report) and `output/forecast.json` (all nu
 
 Lead with the verdict in one sentence: base forecast, share of target, gap in money.
 
+Then say how far to trust it, from the **Track record**. Each tested month was forecast from earlier months only, so its miss is a genuine forecast error, measured as a share of actual pipeline (the basis HubSpot's forecast accuracy view uses). If the method ran consistently high, say so straight after the verdict and give the "if the months still to come run … as well" total beside the base: a figure that over-shot every recent month is not the likely outcome. If it was consistently low, say the base may be cautious. If fewer than 3 months could be tested, say the method's accuracy is unchecked and ask for longer history.
+
 Then the diagnosis. Use the **warning signs** first: a falling conversion rate matters more than the gap, because it means the base forecast is generous and more volume will buy less pipeline. Say where to look for the cause (for example a channel bringing lower-quality leads, a change in qualification rules, or slower sales follow-up).
 
 Then the recommendation. Start from the levers marked **Realistic**. If none closes the gap alone, propose a combination of smaller moves and show the arithmetic. If nothing realistic closes it, say so and recommend resetting the target with this evidence, rather than promising a stretch that recent months do not support.
@@ -60,6 +62,6 @@ End with what to watch weekly until quarter end (normally the falling rate and l
 ## Rules
 
 - Never fabricate history or targets. Every number in the answer must come from the user's data or the script output.
-- Keep the low scenario in perspective: it puts every rate at a weak month simultaneously, so it is a floor, not a forecast.
-- Name the model's limits when they apply (same-month ratios, late-quarter leads converting next quarter, the timing check using the median as a cut-off).
+- Call the low scenario a floor only when the track record shows no tested month below it. If actuals have fallen below it, say how often and do not present it as the worst case.
+- Name the model's limits when they apply (same-month ratios, late-quarter leads converting next quarter, the timing check using the median as a cut-off, a track record of only a few months, and a track record that tests conversion but not whether the lead plan is met). If stage definitions changed during the history, the track record is no guide either.
 - Plain language: say "marketing qualified lead", not acronyms, unless the user uses them.
