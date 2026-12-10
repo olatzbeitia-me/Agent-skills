@@ -125,10 +125,107 @@ class ForecastTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 fc.load_plan(self._write({**base, **bad}))
 
+    # ---------- track record (the method replayed on past months) ----------
+
+    def _q4_plan(self, **extra):
+        return {"quarter_label": "Q4", "quarter_months": ["2026-10", "2026-11", "2026-12"],
+                "pipeline_target": 2_000_000, "planned_leads": {"2026-10": 1000, "2026-11": 1000, "2026-12": 1000},
+                "lookback_months": 6, "currency": "£", **extra}
+
+    def _falling_history(self):
+        # marketing qualified to sales qualified slides from 40% to 29.3% over 9 months; everything else steady
+        rows = []
+        for i, sqls in enumerate([120, 116, 112, 108, 104, 100, 96, 92, 88]):
+            rows.append({"month": f"2026-{i + 1:02d}", "leads": 1000, "mqls": 300, "sqls": sqls,
+                         "opportunities": sqls // 2, "pipeline_value": (sqls // 2) * 10000.0})
+        return rows
+
+    def test_track_record_steady_history_matches_exactly(self):
+        r = fc.forecast(steady_history(9), self._q4_plan())
+        t = r["track_record"]
+        self.assertEqual(t["tested"], 6)  # the first 3 months have too little history before them
+        self.assertEqual([m["month"] for m in t["months"]][0], "2026-04")
+        for m in t["months"]:
+            self.assertAlmostEqual(m["error"], 0)
+            self.assertEqual(m["direction"], "exact")
+            self.assertEqual(m["position"], "inside")
+        self.assertIsNone(t["consistent"])
+        self.assertIsNone(t["if_bias_continues"])
+        report = fc.render_markdown(r)
+        self.assertIn("matched actual pipeline in each of the last 6 months", report)
+        self.assertIn("no tested month came in below it, so treat it as a floor", report)
+
+    def test_track_record_never_uses_the_month_itself_or_later(self):
+        hist = steady_history(9)
+        changed = [dict(row) for row in hist]
+        # wreck the last month's conversion (but keep its leads): no earlier forecast may move, and its own
+        # forecast may not move either, because it is built only from the months before it
+        changed[-1].update({"mqls": 100, "sqls": 20, "opportunities": 5, "pipeline_value": 25_000.0})
+        before = fc.backtest(hist, 6)["months"]
+        after = fc.backtest(changed, 6)["months"]
+        for a, b in zip(before, after):
+            self.assertAlmostEqual(a["forecast"], b["forecast"])
+        self.assertEqual(after[-1]["window"], ["2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08"])
+        self.assertGreater(after[-1]["error"], 10)  # forecast £600,000 against an actual of £25,000
+
+    def test_track_record_flags_a_method_that_runs_high(self):
+        hist = self._falling_history()
+        r = fc.forecast(hist, self._q4_plan())
+        t = r["track_record"]
+        self.assertEqual(t["tested"], 6)
+        self.assertEqual(t["high"], 6)
+        self.assertEqual(t["consistent"], "high")
+        forecasts = sum(m["forecast"] for m in t["months"])
+        actuals = sum(row["pipeline_value"] for row in hist[3:])
+        self.assertAlmostEqual(t["net_bias"], forecasts / actuals - 1)
+        self.assertGreater(t["below_low"], 0)
+        adj = t["if_bias_continues"]
+        base = r["scenarios"]["base"]
+        self.assertAlmostEqual(adj["total"], base["remaining_value"] / (1 + t["net_bias"]))
+        self.assertLess(adj["total"], base["total"])
+        self.assertGreater(adj["gap_to_target"], r["gap_to_target"])
+        report = fc.render_markdown(r)
+        self.assertIn("**Track record:** this method ran high in each of the last 6 months", report)
+        self.assertIn("Do not treat it as a floor", report)
+        self.assertIn("treat each stretch above as a minimum", report)
+
+    def test_track_record_needs_enough_months(self):
+        plan = {"quarter_label": "Q2", "quarter_months": ["2026-04", "2026-05", "2026-06"],
+                "pipeline_target": 1_800_000, "planned_leads": {"2026-04": 1000, "2026-05": 1000, "2026-06": 1000}}
+        r = fc.forecast(steady_history(3), fc.load_plan(self._write(plan)))
+        self.assertEqual(r["track_record"]["tested"], 0)
+        report = fc.render_markdown(r)
+        self.assertIn("No month could be tested", report)
+        self.assertNotIn("**Track record:**", report)
+        self.assertIn("too little history to check", report)
+
+        plan["quarter_months"] = ["2026-05", "2026-06"]
+        plan["planned_leads"] = {"2026-05": 1000, "2026-06": 1000}
+        r = fc.forecast(steady_history(4), fc.load_plan(self._write(plan)))
+        self.assertEqual(r["track_record"]["tested"], 1)
+        self.assertFalse(r["track_record"]["enough"])
+        self.assertIn("Only 1 month could be tested", fc.render_markdown(r))
+
+    def test_track_record_handles_a_month_with_no_pipeline(self):
+        hist = steady_history(9)
+        hist[5].update({"opportunities": 0, "pipeline_value": 0.0})
+        r = fc.forecast(hist, self._q4_plan())
+        zero = next(m for m in r["track_record"]["months"] if m["month"] == "2026-06")
+        self.assertIsNone(zero["error"])
+        self.assertEqual(zero["direction"], "high")
+        self.assertIn("n/a (no actual pipeline)", fc.render_markdown(r))
+
     def test_example_runs(self):
         r = fc.forecast(fc.load_history(EXAMPLES / "funnel.csv"), fc.load_plan(EXAMPLES / "plan.json"))
         self.assertGreater(r["gap_to_target"], 0)
-        self.assertIn("## What it would take to close the gap", fc.render_markdown(r))
+        report = fc.render_markdown(r)
+        self.assertIn("## What it would take to close the gap", report)
+        t = r["track_record"]
+        self.assertEqual([m["month"] for m in t["months"]], ["2026-07", "2026-08", "2026-09", "2026-10"])
+        self.assertEqual(t["consistent"], "high")
+        self.assertEqual(t["below_low"], 2)
+        self.assertAlmostEqual(t["net_bias"], 0.148, places=3)
+        self.assertIn("Do not treat it as a floor", report)
 
     def _write(self, obj):
         f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
