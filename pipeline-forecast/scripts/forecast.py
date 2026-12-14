@@ -10,7 +10,10 @@ pipeline value) and a quarter plan (target, planned leads for the months still t
     actually achieved recently, so the answer separates realistic levers from wishful ones;
   * if the plan gives the typical days from lead to opportunity, a timing check on the lead volume
     lever: extra leads only help if they have time to become opportunities before the quarter ends;
-  * warning signs where a conversion rate is falling.
+  * warning signs where a conversion rate is falling;
+  * a track record: the same method replayed on recent months, using only the months before each one,
+    so the report shows how far the forecast has missed, in which direction, and how often the actual
+    landed outside the low to high range.
 
 Standard library only. Run:  python3 forecast.py --history funnel.csv --plan plan.json --out report
 """
@@ -45,6 +48,10 @@ LEVER_LABELS = {
     VALUE_KEY: "Higher average opportunity value",
 }
 TREND_ALERT = 0.10  # flag a rate that fell more than 10% (relative) between the two halves of the window
+MIN_WINDOW = 3  # months of earlier history needed to forecast a month, in the live forecast and the track record
+BACKTEST_MAX_MONTHS = 12  # the track record replays at most this many of the most recent months
+MIN_BACKTEST = 3  # fewer tested months than this is too few to judge the method
+CONSISTENT_SHARE = 0.75  # "consistently high/low" means missing the same way in at least this share of months
 
 
 # ---------- loading and validation ----------
@@ -109,6 +116,75 @@ def quantile(values: list[float], q: float) -> float:
     return s[lo] + (s[hi] - s[lo]) * (pos - lo)
 
 
+def rate_keys() -> list[str]:
+    return [k for k, *_ in RATES] + [VALUE_KEY]
+
+
+def scenario_rates(window: list[dict]) -> tuple[dict, dict]:
+    """Low (25th percentile), base (median) and high (75th percentile) rates from a window of months."""
+    per_month = [month_rates(r) for r in window]
+    series = {k: [m[k] for m in per_month] for k in rate_keys()}
+    rates = {
+        "low": {k: quantile(series[k], 0.25) for k in series},
+        "base": {k: statistics.median(series[k]) for k in series},
+        "high": {k: quantile(series[k], 0.75) for k in series},
+    }
+    return rates, series
+
+
+def backtest(history: list[dict], lookback: int, max_months: int = BACKTEST_MAX_MONTHS) -> dict:
+    """Replay the method on past months to show how far, and which way, it has missed.
+
+    Each month with at least MIN_WINDOW earlier months is forecast exactly as the live quarter is: rates from
+    up to `lookback` earlier months only (nothing from that month or later), applied to the leads the month
+    actually had. Comparing with the pipeline that actually arrived tests the conversion rates and opportunity
+    value, not the lead plan. Errors are the miss as a share of actual pipeline, the same basis HubSpot uses
+    for its forecast error percentage.
+    """
+    months = []
+    for i, row in enumerate(history):
+        window = history[max(0, i - lookback):i]
+        if len(window) < MIN_WINDOW:
+            continue
+        rates, _ = scenario_rates(window)
+        fc = {name: project(row["leads"], rates[name])["pipeline_value"] for name in ("low", "base", "high")}
+        actual = row["pipeline_value"]
+        diff = fc["base"] - actual
+        if abs(diff) <= 1e-9 * max(1.0, abs(actual)):
+            direction = "exact"
+        else:
+            direction = "high" if diff > 0 else "low"
+        if actual < fc["low"] - 1e-9:
+            position = "below low"
+        elif actual > fc["high"] + 1e-9:
+            position = "above high"
+        else:
+            position = "inside"
+        months.append({"month": row["month"], "forecast": fc["base"], "low": fc["low"], "high": fc["high"],
+                       "actual": actual, "error": diff / actual if actual else None, "direction": direction,
+                       "position": position, "window": [r["month"] for r in window]})
+    months = months[-max_months:]
+    tested = len(months)
+    result = {"tested": tested, "months": months, "enough": tested >= MIN_BACKTEST, "high": 0, "low": 0,
+              "weighted_abs_error": None, "net_bias": None, "consistent": None, "below_low": 0, "above_high": 0}
+    if not tested:
+        return result
+    result["high"] = sum(m["direction"] == "high" for m in months)
+    result["low"] = sum(m["direction"] == "low" for m in months)
+    result["below_low"] = sum(m["position"] == "below low" for m in months)
+    result["above_high"] = sum(m["position"] == "above high" for m in months)
+    total_actual = sum(m["actual"] for m in months)
+    if total_actual > 0:
+        # weighted so that one small month cannot dominate, which plain percentage errors allow
+        result["weighted_abs_error"] = sum(abs(m["forecast"] - m["actual"]) for m in months) / total_actual
+        result["net_bias"] = sum(m["forecast"] for m in months) / total_actual - 1
+    if result["enough"]:
+        for direction in ("high", "low"):
+            if result[direction] >= CONSISTENT_SHARE * tested:
+                result["consistent"] = direction
+    return result
+
+
 def project(leads: float, rates: dict) -> dict:
     """Push a volume of leads through the funnel with a given set of rates."""
     out = {"leads": leads}
@@ -166,27 +242,21 @@ def forecast(history: list[dict], plan: dict) -> dict:
     quarter = plan["quarter_months"]
     actuals = [r for r in history if r["month"] in quarter]
     window = [r for r in history if r["month"] < quarter[0]][-plan["lookback_months"]:]
-    if len(window) < 3:
-        raise SystemExit("Need at least 3 months of history before the quarter starts.")
+    if len(window) < MIN_WINDOW:
+        raise SystemExit(f"Need at least {MIN_WINDOW} months of history before the quarter starts.")
     remaining = [m for m in quarter if m not in {r["month"] for r in actuals}]
     missing = [m for m in remaining if m not in plan["planned_leads"]]
     if missing:
         raise SystemExit(f"plan.json: planned_leads missing for {', '.join(missing)}")
 
-    per_month = [month_rates(r) for r in window]
-    keys = [k for k, *_ in RATES] + [VALUE_KEY]
-    series = {k: [m[k] for m in per_month] for k in keys}
-    scenario_rates = {
-        "low": {k: quantile(series[k], 0.25) for k in keys},
-        "base": {k: statistics.median(series[k]) for k in keys},
-        "high": {k: quantile(series[k], 0.75) for k in keys},
-    }
+    keys = rate_keys()
+    rates_by_scenario, series = scenario_rates(window)
     planned = sum(float(plan["planned_leads"][m]) for m in remaining)
     to_date = sum(r["pipeline_value"] for r in actuals)
     target = float(plan["pipeline_target"])
 
     scenarios = {}
-    for name, rates in scenario_rates.items():
+    for name, rates in rates_by_scenario.items():
         proj = project(planned, rates)
         total = to_date + proj["pipeline_value"]
         scenarios[name] = {"rates": rates, "funnel": proj, "remaining_value": proj["pipeline_value"],
@@ -231,12 +301,24 @@ def forecast(history: list[dict], plan: dict) -> dict:
             if early and (early - late) / early > TREND_ALERT:
                 warnings.append({"metric": key, "earlier": early, "recent": late, "change": late / early - 1,
                                  "months": half})
+
+    track = backtest([r for r in history if r["month"] <= quarter[-1]], plan["lookback_months"])
+    if track["consistent"] and track["net_bias"] is not None and track["net_bias"] > -1:
+        # what the quarter would total if the months still to come miss the same way, by the same overall share
+        remaining_adjusted = base["remaining_value"] / (1 + track["net_bias"])
+        total_adjusted = to_date + remaining_adjusted
+        track["if_bias_continues"] = {"remaining_value": remaining_adjusted, "total": total_adjusted,
+                                      "vs_target": total_adjusted / target if target else 0.0,
+                                      "gap_to_target": target - total_adjusted}
+    else:
+        track["if_bias_continues"] = None
     return {
         "quarter": plan["quarter_label"], "currency": plan["currency"], "target": target,
         "months_with_actuals": [r["month"] for r in actuals], "months_remaining": remaining,
-        "lookback": [r["month"] for r in window], "pipeline_to_date": to_date, "planned_leads": planned,
+        "lookback": [r["month"] for r in window], "lookback_months": plan["lookback_months"],
+        "pipeline_to_date": to_date, "planned_leads": planned,
         "scenarios": scenarios, "gap_to_target": gap, "levers": levers, "warnings": warnings,
-        "series": series,
+        "series": series, "track_record": track,
     }
 
 
@@ -294,19 +376,93 @@ def label(key: str) -> str:
     return next(l for k, *_, l in RATES if k == key)
 
 
+def track_summary(t: dict) -> str | None:
+    """One sentence on which way, and how far, the method has missed. None when too few months were tested."""
+    if not t["enough"] or t["net_bias"] is None:
+        return None
+    n = t["tested"]
+    if t["high"] == t["low"] == 0:
+        return f"matched actual pipeline in each of the last {n} months it could be tested on"
+    if t["consistent"]:
+        way = t["consistent"]
+        more = "more" if t["net_bias"] > 0 else "less"
+        how_often = f"in each of the last {n} months" if t[way] == n else f"in {t[way]} of the last {n} months"
+        return (f"ran {way} {how_often} it could be tested on, forecasting "
+                f"{abs(t['net_bias']):.0%} {more} pipeline than arrived")
+    return (f"missed by {t['weighted_abs_error']:.0%} of actual pipeline across the last {n} months it could be "
+            f"tested on, with no consistent direction ({t['high']} high, {t['low']} low)")
+
+
+def render_track_record(r: dict) -> list[str]:
+    t, cur = r["track_record"], r["currency"]
+    lines = ["## Track record", ""]
+    if not t["tested"]:
+        return lines + [f"No month could be tested: each needs at least {MIN_WINDOW} earlier months of history. "
+                        "Add earlier months to see how far this method has missed in the past.", ""]
+    lines += [f"Each month below was forecast the way this quarter is: rates from up to {r['lookback_months']} "
+              "earlier months only, applied to the leads that month actually had. So this tests the conversion "
+              "rates and opportunity value, not the lead plan.", "",
+              "| Month | Forecast | Actual | Miss | Actual against the low to high range |",
+              "|---|---:|---:|---:|---|"]
+    position_text = {"inside": "Inside", "below low": "Below the low scenario", "above high": "Above the high scenario"}
+    for m in t["months"]:
+        miss = f"{m['error']:+.0%}" if m["error"] is not None else "n/a (no actual pipeline)"
+        lines.append(f"| {m['month']} | {money(m['forecast'], cur)} | {money(m['actual'], cur)} | {miss} | "
+                     f"{position_text[m['position']]} |")
+    lines.append("")
+    n = t["tested"]
+    if not t["enough"]:
+        return lines + [f"Only {n} month{'s' if n != 1 else ''} could be tested; at least {MIN_BACKTEST} are needed "
+                        "to judge the method. Add earlier months to the history.", ""]
+    summary = track_summary(t)
+    if summary:
+        sentence = f"The method {summary}."
+        if t["consistent"] and round(t["weighted_abs_error"], 2) != round(abs(t["net_bias"]), 2):
+            sentence += (f" Ignoring direction, misses averaged {t['weighted_abs_error']:.0%} of actual pipeline "
+                         "(total of the misses divided by total actual pipeline).")
+        lines += [sentence, ""]
+    inside = n - t["below_low"] - t["above_high"]
+    range_note = f"The actual landed inside the low to high range in {inside} of {n} months"
+    extras = []
+    if t["below_low"]:
+        extras.append(f"below the low scenario in {t['below_low']}")
+    if t["above_high"]:
+        extras.append(f"above the high scenario in {t['above_high']}")
+    if len(extras) == 1:
+        range_note += " and " + extras[0]
+    elif extras:
+        range_note += ", " + " and ".join(extras)
+    lines.append(range_note + ".")
+    adj = t.get("if_bias_continues")
+    if adj:
+        way = "high" if t["net_bias"] > 0 else "low"
+        result = (f"a gap of {money(adj['gap_to_target'], cur)}" if adj["gap_to_target"] > 0
+                  else f"headroom of {money(-adj['gap_to_target'], cur)}")
+        lines += ["", f"If the months still to come run {abs(t['net_bias']):.0%} {way} as well, the quarter would "
+                  f"total {money(adj['total'], cur)} ({adj['vs_target']:.0%} of target), {result}. "
+                  f"{n} months is a small sample, so read this as a sign of direction rather than a precise "
+                  "correction."]
+    lines.append("")
+    return lines
+
+
 def render_markdown(r: dict) -> str:
     cur = r["currency"]
     base = r["scenarios"]["base"]
+    t = r["track_record"]
     lines = [f"# Pipeline forecast: {r['quarter']}", ""]
     status = "on track" if r["gap_to_target"] <= 0 else "short of target"
     lines += [
         f"**Target:** {money(r['target'], cur)}  ",
         f"**Base forecast:** {money(base['total'], cur)} ({base['vs_target']:.0%} of target, {status})  ",
     ]
-    if r["gap_to_target"] > 0:
-        lines.append(f"**Gap to close:** {money(r['gap_to_target'], cur)}")
+    gap_line = (f"**Gap to close:** {money(r['gap_to_target'], cur)}" if r["gap_to_target"] > 0
+                else f"**Headroom:** {money(-r['gap_to_target'], cur)}")
+    summary = track_summary(t)
+    if summary:
+        lines += [gap_line + "  ", f"**Track record:** this method {summary}."]
     else:
-        lines.append(f"**Headroom:** {money(-r['gap_to_target'], cur)}")
+        lines.append(gap_line)
     lines += ["", f"Pipeline created so far this quarter ({', '.join(r['months_with_actuals']) or 'none yet'}): "
               f"{money(r['pipeline_to_date'], cur)}. Months still to come: {', '.join(r['months_remaining'])}, "
               f"with {r['planned_leads']:,.0f} leads planned.", ""]
@@ -320,8 +476,19 @@ def render_markdown(r: dict) -> str:
         s = r["scenarios"][name]
         lines.append(f"| {name.title()} | {desc[name]} | {money(s['remaining_value'], cur)} | "
                      f"{money(s['total'], cur)} | {s['vs_target']:.0%} |")
-    lines += ["", "The low scenario puts every rate at a weak-month level at once, so treat it as a floor "
-              "rather than a likely outcome.", ""]
+    lines.append("")
+    if t["below_low"]:
+        lines.append(f"The low scenario puts every rate at a weak-month level at once, yet in {t['below_low']} of "
+                     f"{t['tested']} tested months the actual came in below it (see Track record). Do not treat "
+                     "it as a floor.")
+    elif t["enough"]:
+        lines.append("The low scenario puts every rate at a weak-month level at once, and no tested month came in "
+                     "below it, so treat it as a floor rather than a likely outcome.")
+    else:
+        lines.append("The low scenario puts every rate at a weak-month level at once, so it is usually a floor "
+                     "rather than a likely outcome. There is too little history to check that it has held.")
+    lines.append("")
+    lines += render_track_record(r)
 
     lines += ["## How the base forecast is built", "",
               f"Rates come from {len(r['lookback'])} months of history ({r['lookback'][0]} to {r['lookback'][-1]}).", "",
@@ -359,6 +526,10 @@ def render_markdown(r: dict) -> str:
             lines.append(f"| {lv['label']} | {now} | {needed} (+{lv['change']:.0%}) | {best} | {verdict(lv)} |")
         realistic = [lv for lv in r["levers"] if lv["achievable"]]
         lines.append("")
+        adj = r["track_record"].get("if_bias_continues")
+        if adj and adj["gap_to_target"] > r["gap_to_target"]:
+            lines += [f"These levers are sized on the base forecast. If the method keeps running high, the gap is "
+                      f"nearer {money(adj['gap_to_target'], cur)}, so treat each stretch above as a minimum.", ""]
         lead_lever = next((lv for lv in r["levers"] if lv["lever"] == "leads"), None)
         if lead_lever and lead_lever.get("timing"):
             lines += [timing_note(lead_lever), ""]
@@ -385,7 +556,10 @@ def render_markdown(r: dict) -> str:
               "- Leads created in the last weeks of the quarter often turn into opportunities after it ends, so the "
               "final month's contribution is optimistic.",
               "- The forecast is only as good as the stage definitions behind the numbers. If the definition of a "
-              "qualified lead changed during the window, the rates are not comparable."]
+              "qualified lead changed during the window, the rates are not comparable, and the track record is "
+              "not a guide either.",
+              "- The track record uses each month's actual leads, so it says nothing about whether the lead plan "
+              f"will be met. It covers at most the last {BACKTEST_MAX_MONTHS} testable months."]
     if r["levers"] and not any(lv.get("timing") for lv in r["levers"]):
         lines.append("- The lead volume lever assumes extra leads have time to become opportunities before the "
                      "quarter ends. Add `lead_to_opportunity_days` to the plan to check this.")
