@@ -54,6 +54,8 @@ Gate: designs signed off by owners.
 - [ ] Salesforce changes in sandbox: legacy fields for `pi__` values, flows updated to recognise the HubSpot integration user, duplicate rules, validation rule review, integration user and permission set.
 - [ ] HubSpot Embed added to sandbox lead and contact layouts (`hubspot-salesforce-integration.md` §9); list the sales users who will need a HubSpot login to see it.
 - [ ] In the sandbox, pause and resume the Pardot connector with test edits made in between, and record whether those edits sync on resume. The rollback matrix depends on the answer.
+- [ ] In the sandbox, import about 20 Salesforce test records with the inclusion segment set up as planned for production, and confirm every mapped field arrived, not just the email address (`hubspot-salesforce-integration.md` §4).
+- [ ] In the sandbox, test the first sync after each mapping change you plan: a mapping added after records have synced, and each sync-rule switch planned for cutover (for example *Don't sync* to *Two-way*). Use test records holding different values in HubSpot and Salesforce, and record which value wins (`hubspot-salesforce-integration.md` §5). Cutover step 5 depends on the answer.
 - [ ] Email sending domain authenticated in HubSpot (DNS can be added early; it does not affect Pardot). Check SPF lookup count.
 - [ ] HubSpot tracking code added to the website alongside Pardot (with consent handling) to start building visitor history.
 - [ ] Start Export API jobs for Pardot visitor-activity history (long-running).
@@ -65,7 +67,9 @@ Gate: all test cases pass in sandbox; sync errors understood; data protection si
 - [ ] Deduplicate Salesforce leads and contacts by email per survivorship rules. **Irreversible:** export affected records first.
 - [ ] Clean `[[unknown]]` placeholders and invalid emails.
 - [ ] Build the suppression file; run the **opt-out import** into production HubSpot **first**. (Compliance)
-- [ ] Connect production Salesforce; import Salesforce leads and contacts into HubSpot (establishes record links). Keep inclusion segment empty or restricted so HubSpot writes nothing to Salesforce yet.
+- [ ] Connect production Salesforce and create **every** field mapping before any contact data is loaded, with parallel-running sync rules: *Always use Salesforce* for fields Salesforce owns or Pardot still writes, *Don't sync* for fields HubSpot will own. Sync rules, not an empty inclusion segment, are what stop HubSpot writing to Salesforce (`hubspot-salesforce-integration.md` §13).
+- [ ] Import Salesforce leads and contacts into HubSpot (establishes record links), with the Salesforce Sync switch on in the import review so the records join the inclusion segment. Records imported outside the segment arrive with only their email address. Allow several hours for a large import, and check the API budget (`hubspot-salesforce-integration.md` §12).
+- [ ] Spot-check 20 imported contacts: every mapped field is filled, not just the email address.
 - [ ] Update-import Pardot-only fields, legacy properties and Pardot-only prospects.
 - [ ] Set subscription statuses and legal basis; set marketing-contact status by workflow.
 - [ ] Rebuild static segments.
@@ -94,7 +98,7 @@ Shape of the day (adapt times; pick a Tuesday or Wednesday, never a Friday):
 2. **Freeze**: stop new entries into Engagement Studio programmes that will drain (adjust recipient-list feeding rules); pause Pardot automation rules that write to Salesforce; schedule no Pardot list emails from now on; hide the Send to Pardot button on lead and contact layouts, because it still pushes single records into Pardot while the connector is paused.
 3. **Pause the Pardot connector** (Pause Sync on the Connectors page). From this point prospect data, campaign members, opportunities and email tasks stop flowing between Pardot and Salesforce; campaigns, users and metadata keep syncing (`pardot-model.md` §12). Reversible while Pardot is licensed — use the Phase 2 sandbox test to know whether Salesforce changes made while paused will sync on resume.
 4. **Final delta**: export Pardot opt-outs, Do Not Email and bounces since the initial load; run the opt-out import again. (Compliance)
-5. **Turn on HubSpot write paths**: set the inclusion segment to its production definition; switch mappings to their production sync rules; turn on activity sync choices.
+5. **Turn on HubSpot write paths**: set the inclusion segment to its production definition (new members sync only at their next sync trigger; to sync them on the day, resync a segment of just the new members, allowing at least 3 Salesforce API calls each); switch mappings to their production sync rules, applying what the Phase 2 first-sync test showed; turn on timeline sync for form submissions and email clicks (`hubspot-salesforce-integration.md` §9).
 6. **Turn on HubSpot workflows** one group at a time, checking enrolment settings for each (enrol existing records only where intended).
 7. **Website**: publish replacement forms and form-handler code; remove Pardot dynamic-content embeds; remove the Pardot tracking script.
 8. **Repoint the tracker domain** to HubSpot with redirects already configured — or defer this until the 30-day unsubscribe window has passed (`web-tracking-and-domains.md` §6). When done: test top Pardot URLs, vanity URLs and unsubscribe paths.
@@ -133,7 +137,7 @@ Order matters; each step depends on the previous.
 |---|---|---|
 | Before connector pause | Abandon cutover for the day; nothing changed in Salesforce | None |
 | After connector pause, before HubSpot write paths on | Resume the Pardot connector; check Marketing Data Sharing rules first if used; if the sandbox test showed paused-period changes do not sync on resume, bring the affected records back into line (Send to Pardot works for small numbers) | Low |
-| After HubSpot write paths on, before broad HubSpot sends | Clear inclusion segment / set mappings to Don't sync; turn off workflows; resume Pardot connector; republish Pardot forms; point the tracker domain back if moved | Medium: reconcile records HubSpot created or changed in Salesforce (report on last-modified-by HubSpot integration user) |
+| After HubSpot write paths on, before broad HubSpot sends | Set mappings to Don't sync and narrow the inclusion segment (do not deselect it: with no segment selected, every contact syncs); turn off workflows; resume Pardot connector; republish Pardot forms; point the tracker domain back if moved | Medium: reconcile records HubSpot created or changed in Salesforce (report on last-modified-by HubSpot integration user) |
 | After broad HubSpot sends and new submissions in HubSpot | Fix forward in HubSpot; full rollback means exporting HubSpot unsubscribes, new contacts and activity into Pardot | High — avoid; design go/no-go to catch problems earlier |
 | After package uninstall or Pardot deprovisioned | No rollback | — |
 
