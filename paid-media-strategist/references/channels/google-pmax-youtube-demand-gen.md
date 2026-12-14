@@ -21,7 +21,7 @@ Same tagging as Search. Video and Demand Gen value is better judged with brand l
 - **YouTube and Demand Gen best for**: building awareness and consideration; products that need showing; reaching audiences before they search.
 
 ## Creative needs
-Medium to high. Performance Max without video may auto-generate it, usually poorly. YouTube needs the brand and message in the first five seconds and vertical cuts for Shorts.
+Medium to high. Performance Max without video may auto-generate it, usually poorly. YouTube needs the brand and message in the first five seconds and vertical cuts for Shorts. Google's ABCDs (Attention, Branding, Connection, Direction) are its own checklist for YouTube creative; `../creative-review.md` summarises them with their evidence and limits.
 
 ## UK notes
 YouTube reaches the large majority of UK adults; Ofcom's annual Media Nations and Online Nation reports are the official reference for viewing habits by age.
