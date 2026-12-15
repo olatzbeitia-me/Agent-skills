@@ -13,6 +13,12 @@ event attendance). Putting the two scores side by side gives four tiers with dif
 Accounts with an open opportunity are kept out of prospecting tiers. The "Pursue now" tier is capped at
 sales capacity; the overflow is labelled so nobody pretends 40 accounts can get one-to-few attention.
 
+Optionally, exclusion rules screen out accounts that fail a deal-breaker agreed with sales (a region the
+business does not serve, an existing customer, a competitor). A weighted score lets strength on one
+criterion make up for weakness on another, which is right for preferences but wrong for deal-breakers, so
+these accounts go to an "Excluded" tier whatever they score, take no Pursue now place, and are listed with
+the reason and the tier they would otherwise have had. A blank value is never treated as a match.
+
 Optionally, a buying group check flags Pursue now and Pursue next accounts whose engagement comes from
 fewer people than the configured minimum. Business purchases are decided by groups, so interest from one
 person is a lead to map the buying group, not a sign the account is ready for a sales push. The check flags;
@@ -20,7 +26,8 @@ it does not change tiers.
 
 Optionally, a fit check scores past won and lost deals (--history) with the same fit model and reports
 whether high-fit accounts actually won more often, how often a won account outscored a lost one, and the
-win rate for each value of each fit criterion. It tests the weights; it does not change tiers.
+win rate for each value of each fit criterion, and how many past deals each exclusion rule would have
+removed. It tests the weights and rules; it does not change tiers.
 
 Standard library only. Run:  python3 prioritise.py --accounts accounts.csv --config icp.json --out output/tiers
 """
@@ -32,7 +39,8 @@ import json
 import math
 from pathlib import Path
 
-TIERS = ["Pursue now", "Pursue next (over capacity)", "Warm up", "Check fit", "Hold", "In sales cycle"]
+TIERS = ["Pursue now", "Pursue next (over capacity)", "Warm up", "Check fit", "Hold", "Excluded",
+         "In sales cycle"]
 PLAYS = {
     "Pursue now": "Joint sales and marketing plan per account: map the buying group, personalised outreach "
                   "from the account owner, tailored content or an invitation to a small event, and a weekly "
@@ -47,6 +55,8 @@ PLAYS = {
     "Check fit": "Showing interest but outside the ideal profile. Qualify quickly (one call or a short "
                  "form) before spending on them; route to the standard inbound process if they are not a fit.",
     "Hold": "No proactive spend. Leave in general nurture and re-score next period.",
+    "Excluded": "Fails an exclusion rule agreed with sales, so no account-based effort however well it scores "
+                "on the rest. Remove from target lists and advertising audiences.",
     "In sales cycle": "Already an open opportunity. Support the deal (content for the buying group, "
                       "references, executive involvement) rather than prospecting it.",
 }
@@ -63,6 +73,11 @@ def load_config(path: Path) -> dict:
     bg = cfg["buying_group"]
     if bg is not None and ("column" not in bg or "min_engaged" not in bg):
         raise SystemExit(f"{path}: 'buying_group' needs 'column' and 'min_engaged'")
+    cfg.setdefault("exclude", [])
+    for rule in cfg["exclude"]:
+        if "column" not in rule or "reason" not in rule or not any(k in rule for k in ("values", "below", "above")):
+            raise SystemExit(f"{path}: each 'exclude' rule needs 'column', 'reason' and one of "
+                             f"'values', 'below' or 'above'")
     return cfg
 
 
@@ -160,17 +175,50 @@ def buying_group_note(row: dict, rule: dict | None) -> str:
     return ""
 
 
+def exclusion_reasons(row: dict, rules: list[dict], issues: list | None = None) -> list[str]:
+    """Return the reason for every exclusion rule the row fails.
+
+    A rule matches on 'values' (case-insensitive) or on a number 'below' or 'above' a limit. A blank or
+    non-numeric value is never a match: the rule could not be checked, so it is reported, not assumed.
+    """
+    reasons = []
+    for rule in rules:
+        column = rule["column"]
+        raw = str(row.get(column, "") or "").strip()
+        if raw == "":
+            if issues is not None:
+                issues.append(f"exclusion rule on {column} not checked (blank)")
+            continue
+        if "values" in rule and raw.lower() in {str(v).strip().lower() for v in rule["values"]}:
+            reasons.append(f"{rule['reason']} ({column}: {raw})")
+            continue
+        if "below" in rule or "above" in rule:
+            x = number(raw)
+            if x is None:
+                if issues is not None:
+                    issues.append(f"exclusion rule on {column} not checked (not a number)")
+                continue
+            if "below" in rule and x < float(rule["below"]):
+                reasons.append(f"{rule['reason']} ({column}: {raw}, under {rule['below']})")
+            elif "above" in rule and x > float(rule["above"]):
+                reasons.append(f"{rule['reason']} ({column}: {raw}, over {rule['above']})")
+    return reasons
+
+
 def prioritise(accounts: list[dict], cfg: dict) -> dict:
     t_fit, t_eng = cfg["thresholds"]["fit"], cfg["thresholds"]["engagement"]
     bg_rule = cfg.get("buying_group")
+    rules = cfg.get("exclude") or []
+    absent = [r["column"] for r in rules if r["column"] not in accounts[0]]
+    if absent:
+        raise SystemExit(f"Exclusion rules need these columns in the accounts file: {', '.join(absent)}")
     scored = []
     for row in accounts:
         issues: list[str] = []
         fit, fit_shares = score_block(cfg["fit"], row, issues)
         eng, eng_shares = score_block(cfg["engagement"], row, issues)
-        if truthy(row.get(cfg["open_opportunity_column"], "")):
-            tier = "In sales cycle"
-        elif fit >= t_fit and eng >= t_eng:
+        excluded = exclusion_reasons(row, rules, issues)
+        if fit >= t_fit and eng >= t_eng:
             tier = "Pursue now"
         elif fit >= t_fit:
             tier = "Warm up"
@@ -178,10 +226,17 @@ def prioritise(accounts: list[dict], cfg: dict) -> dict:
             tier = "Check fit"
         else:
             tier = "Hold"
+        would_be = tier
+        if truthy(row.get(cfg["open_opportunity_column"], "")):
+            tier, excluded = "In sales cycle", []  # a live deal gets deal support whatever the rules say
+        elif excluded:
+            tier = "Excluded"
         scored.append({"account": row["account"], "fit": round(fit, 1), "engagement": round(eng, 1),
                        "priority": round((fit + eng) / 2, 1), "tier": tier,
                        "why": explain(fit_shares, eng_shares, cfg), "data_issues": "; ".join(issues),
-                       "buying_group": buying_group_note(row, bg_rule) if tier == "Pursue now" else ""})
+                       "buying_group": buying_group_note(row, bg_rule) if tier == "Pursue now" else "",
+                       "excluded_because": "; ".join(excluded),
+                       "would_be": would_be if excluded else ""})
 
     cap = cfg.get("pursue_now_capacity")
     pursue = sorted([a for a in scored if a["tier"] == "Pursue now"], key=lambda a: -a["priority"])
@@ -193,7 +248,7 @@ def prioritise(accounts: list[dict], cfg: dict) -> dict:
     scored.sort(key=lambda a: (order[a["tier"]], -a["priority"]))
     counts = {t: sum(1 for a in scored if a["tier"] == t) for t in TIERS}
     return {"accounts": scored, "counts": counts, "thresholds": cfg["thresholds"], "capacity": cap,
-            "buying_group_rule": bg_rule,
+            "buying_group_rule": bg_rule, "exclusion_rules": rules,
             "issues": [a for a in scored if a["data_issues"]],
             "thin_buying_group": [a for a in scored if a["buying_group"]]}
 
@@ -344,13 +399,23 @@ def check_fit_history(history: list[dict], cfg: dict) -> dict:
         rows.sort(key=lambda x: (-x["score"], -x["deals"], x["value"]))
         criteria.append({"criterion": crit.get("label", name.replace("_", " ")), "values": rows})
 
+    # How many past deals each exclusion rule would have removed, and how many of those were won
+    exclusions = []
+    for ex in cfg.get("exclude") or []:
+        if not history or ex["column"] not in history[0]:
+            exclusions.append({"reason": ex["reason"], "column": ex["column"], "checked": False})
+            continue
+        removed = [d for d in deals if exclusion_reasons(d["row"], [ex])]
+        exclusions.append(dict(group_rate(sum(d["won"] for d in removed), len(removed)),
+                               reason=ex["reason"], column=ex["column"], checked=True))
+
     return {"rule": rule, "threshold": t_fit, "deals": len(deals), "won": len(won_scores),
             "lost": len(lost_scores), "skipped": skipped, "incomplete": incomplete,
             "high_fit": high_rate, "low_fit": low_rate,
             "wins_scored_high": (sum(d["won"] for d in high) / len(won_scores)) if won_scores else None,
             "ranking": ranking_check(won_scores, lost_scores),
             "enough_history": len(won_scores) >= rule["min_each"] and len(lost_scores) >= rule["min_each"],
-            "verdict": verdict, "criteria": criteria}
+            "verdict": verdict, "criteria": criteria, "exclusions": exclusions}
 
 
 def pct(x: float | None) -> str:
@@ -402,6 +467,21 @@ def render_history(h: dict) -> list[str]:
                 lines.append(f"| {c['criterion']} | {v['value']} | {v['score']:.1f} | {v['deals']} | "
                              f"{pct(v['rate'])} | {pct(v['low'])} to {pct(v['high'])} |")
         lines.append("")
+    if h.get("exclusions"):
+        lines += ["### Exclusion rules against past deals", "",
+                  f"The past deals each exclusion rule would have removed. Any {good} deal here is an account "
+                  f"that bought but would now be kept from sales; if there are several, confirm with sales that "
+                  f"the rule is still a genuine deal-breaker and not a preference, which belongs in the weights.",
+                  "", f"| Rule | Deals removed | {good.capitalize()} | Rate | 95% range |", "|---|---:|---:|---:|---|"]
+        for e in h["exclusions"]:
+            if not e["checked"]:
+                lines.append(f"| {e['reason']} | not checked: no {e['column']} column in the history | | | |")
+            elif e["deals"] == 0:
+                lines.append(f"| {e['reason']} | 0 | 0 | n/a | n/a |")
+            else:
+                lines.append(f"| {e['reason']} | {e['deals']} | {e['won']} | {pct(e['rate'])} | "
+                             f"{pct(e['low'])} to {pct(e['high'])} |")
+        lines.append("")
     lines += ["Use each account's details as they were when the deal opened. A field that changed because of "
               "the deal, such as technology installed after purchase, will make the model look better than it "
               "is.", ""]
@@ -414,7 +494,9 @@ def render_markdown(r: dict, title: str) -> str:
              f"{r['thresholds']['engagement']}" + (f", Pursue now capped at {r['capacity']} accounts for sales capacity."
                                                    if r["capacity"] is not None else ".")
              + (f" Buying group check: at least {r['buying_group_rule']['min_engaged']} engaged people."
-                if r.get("buying_group_rule") else ""), "",
+                if r.get("buying_group_rule") else "")
+             + (f" Exclusion rules: {'; '.join(e['reason'] for e in r['exclusion_rules'])}."
+                if r.get("exclusion_rules") else ""), "",
              "## Tiers", "", "| Tier | Accounts | Play |", "|---|---:|---|"]
     for t in TIERS:
         if r["counts"][t]:
@@ -444,6 +526,19 @@ def render_markdown(r: dict, title: str) -> str:
         lines.append("")
     tier_table("Warm up")
     tier_table("Check fit")
+    excluded = [a for a in r["accounts"] if a["tier"] == "Excluded"]
+    if excluded:
+        lines += ["## Excluded", "",
+                  "These accounts fail an exclusion rule agreed with sales. A weighted score lets strength on one "
+                  "criterion make up for weakness on another, so a deal-breaker is applied as a rule instead: no "
+                  "score, however high, brings these accounts back. Keep them out of target lists and advertising "
+                  "audiences. If several would otherwise be Pursue now or Warm up, check each rule is a genuine "
+                  "deal-breaker rather than a preference.", "",
+                  "| Account | Fit | Engagement | Would otherwise be | Excluded because |", "|---|---:|---:|---|---|"]
+        for a in excluded:
+            lines.append(f"| {a['account']} | {a['fit']:.0f} | {a['engagement']:.0f} | {a['would_be']} | "
+                         f"{a['excluded_because']} |")
+        lines.append("")
     if r["issues"]:
         lines += ["## Data to fix", "",
                   "Missing values score zero, so these accounts may be ranked too low:", ""]
@@ -480,7 +575,8 @@ def main() -> None:
         args.out.with_suffix(".md").write_text(report, encoding="utf-8")
         with open(args.out.with_suffix(".csv"), "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=["account", "tier", "priority", "fit", "engagement", "why",
-                                              "buying_group", "data_issues"])
+                                              "buying_group", "excluded_because", "data_issues"],
+                               extrasaction="ignore")
             w.writeheader()
             w.writerows(result["accounts"])
         print(f"Wrote {args.out.with_suffix('.md')} and {args.out.with_suffix('.csv')}")

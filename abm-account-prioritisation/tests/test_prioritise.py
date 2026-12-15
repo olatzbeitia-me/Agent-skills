@@ -126,6 +126,110 @@ class BuyingGroupTests(unittest.TestCase):
                 pr.load_config(path)
 
 
+EX_CFG = dict(CFG, exclude=[{"column": "region", "values": ["North America"], "reason": "region not served"}])
+
+
+def acc_ex(name, region="UK and Ireland", **kwargs):
+    row = acc(name, **kwargs)
+    row["region"] = region
+    return row
+
+
+class ExclusionTests(unittest.TestCase):
+    def row_of(self, result, name):
+        return next(a for a in result["accounts"] if a["account"] == name)
+
+    def test_a_high_score_does_not_outweigh_an_exclusion(self):
+        # A scores 100 on fit and 80 on engagement, but is in a region the business does not serve
+        r = pr.prioritise([acc_ex("A", region="North America"), acc_ex("B")], dict(EX_CFG))
+        a = self.row_of(r, "A")
+        self.assertEqual((a["fit"], a["tier"], a["would_be"]), (100.0, "Excluded", "Pursue now"))
+        self.assertEqual(a["excluded_because"], "region not served (region: North America)")
+        self.assertEqual(self.row_of(r, "B")["tier"], "Pursue now")
+        self.assertEqual(self.row_of(r, "B")["excluded_because"], "")
+
+    def test_excluded_accounts_take_no_pursue_now_place(self):
+        cfg = dict(EX_CFG, pursue_now_capacity=1)
+        r = pr.prioritise([acc_ex("A", region="North America", intent="95"), acc_ex("B", intent="60")], cfg)
+        self.assertEqual(self.row_of(r, "B")["tier"], "Pursue now")
+        self.assertEqual(r["counts"]["Pursue next (over capacity)"], 0)
+
+    def test_values_match_whatever_the_case(self):
+        r = pr.prioritise([acc_ex("A", region=" north america ")], dict(EX_CFG))
+        self.assertEqual(r["accounts"][0]["tier"], "Excluded")
+
+    def test_numeric_limits(self):
+        cfg = dict(CFG, exclude=[{"column": "employees", "below": 50, "above": 100000,
+                                  "reason": "outside the sizes we can serve"}])
+        r = pr.prioritise([acc("Small", employees="30"), acc("Large", employees="250,000"),
+                           acc("Edge", employees="50"), acc("Mid", employees="5000")], cfg)
+        self.assertEqual(self.row_of(r, "Small")["excluded_because"],
+                         "outside the sizes we can serve (employees: 30, under 50)")
+        self.assertIn("over 100000", self.row_of(r, "Large")["excluded_because"])
+        self.assertEqual(self.row_of(r, "Edge")["tier"], "Pursue now")  # the limit itself is allowed
+        self.assertEqual(self.row_of(r, "Mid")["tier"], "Pursue now")
+
+    def test_blank_value_is_reported_not_treated_as_a_match(self):
+        r = pr.prioritise([acc_ex("A", region="")], dict(EX_CFG))
+        a = r["accounts"][0]
+        self.assertNotEqual(a["tier"], "Excluded")
+        self.assertIn("exclusion rule on region not checked (blank)", a["data_issues"])
+
+    def test_open_opportunity_takes_precedence(self):
+        r = pr.prioritise([acc_ex("A", region="North America", open_opp="yes")], dict(EX_CFG))
+        a = r["accounts"][0]
+        self.assertEqual((a["tier"], a["excluded_because"]), ("In sales cycle", ""))
+
+    def test_rule_column_must_exist_in_accounts(self):
+        with self.assertRaises(SystemExit):
+            pr.prioritise([acc("A")], dict(EX_CFG))  # no region column
+
+    def test_incomplete_rule_is_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "icp.json"
+            path.write_text(json.dumps(dict(CFG, exclude=[{"column": "region", "reason": "x"}])),
+                            encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                pr.load_config(path)
+
+    def test_report_shows_reason_and_would_be_tier(self):
+        r = pr.prioritise([acc_ex("A", region="North America", intent="10")], dict(EX_CFG))
+        report = pr.render_markdown(r, "t")
+        self.assertIn("## Excluded", report)
+        self.assertIn("| A | 100 | 10 | Warm up | region not served (region: North America) |", report)
+        self.assertIn("Exclusion rules: region not served.", report)
+
+    def test_rules_are_off_unless_configured(self):
+        r = pr.prioritise([acc_ex("A", region="North America")], dict(CFG))
+        self.assertEqual(r["accounts"][0]["tier"], "Pursue now")
+        self.assertNotIn("## Excluded", pr.render_markdown(r, "t"))
+
+    def test_fit_check_counts_past_deals_each_rule_removes(self):
+        history = [dict(past("A", "won"), region="North America"), dict(past("B", "lost"), region="North America"),
+                   dict(past("C", "won"), region="DACH"), dict(past("D", "open"), region="North America")]
+        h = pr.check_fit_history(history, dict(EX_CFG))
+        e = h["exclusions"][0]
+        self.assertEqual((e["checked"], e["deals"], e["won"]), (True, 2, 1))  # open deals are not counted
+        self.assertIn("### Exclusion rules against past deals", "\n".join(pr.render_history(h)))
+
+    def test_fit_check_notes_a_rule_it_cannot_check(self):
+        h = pr.check_fit_history([past("A", "won")], dict(EX_CFG))  # history has no region column
+        self.assertFalse(h["exclusions"][0]["checked"])
+        self.assertIn("not checked: no region column", "\n".join(pr.render_history(h)))
+
+    def test_example_excludes_the_region_not_served(self):
+        ex = HERE.parent / "examples"
+        cfg = pr.load_config(ex / "icp.json")
+        r = pr.prioritise(pr.load_accounts(ex / "accounts.csv"), cfg)
+        excluded = {a["account"]: a["would_be"] for a in r["accounts"] if a["tier"] == "Excluded"}
+        self.assertEqual(excluded, {"Lanternfield Bank": "Warm up", "Fenmarch Fintech": "Warm up",
+                                    "Norvane Re": "Hold"})
+        # Mirelight Insurance is also in North America, but has an open opportunity
+        self.assertEqual(self.row_of(r, "Mirelight Insurance")["tier"], "In sales cycle")
+        h = pr.check_fit_history(pr.load_history(ex / "history.csv", pr.history_rule(cfg)), cfg)
+        self.assertEqual((h["exclusions"][0]["deals"], h["exclusions"][0]["won"]), (6, 3))
+
+
 def past(name, outcome, industry="Banking", employees="5000"):
     return {"account": name, "industry": industry, "employees": employees, "outcome": outcome}
 
