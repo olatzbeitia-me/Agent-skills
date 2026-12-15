@@ -1,6 +1,6 @@
 # Account prioritisation: European financial services (fictional sample)
 
-30 accounts scored. Fit threshold 70, engagement threshold 50, Pursue now capped at 4 accounts for sales capacity. Buying group check: at least 2 engaged people.
+30 accounts scored. Fit threshold 70, engagement threshold 50, Pursue now capped at 4 accounts for sales capacity. Buying group check: at least 2 engaged people. Exclusion rules: region not served.
 
 ## Tiers
 
@@ -8,9 +8,10 @@
 |---|---:|---|
 | Pursue now | 4 | Joint sales and marketing plan per account: map the buying group, personalised outreach from the account owner, tailored content or an invitation to a small event, and a weekly check on progress. |
 | Pursue next (over capacity) | 1 | Same profile as Pursue now, but beyond what sales can work properly this period. Keep them warm with targeted advertising and promote the strongest when a Pursue now account closes or stalls. |
-| Warm up | 15 | Right accounts, not buying yet. Most accounts are out of the market at any one time, so this is the long-running programme: steady advertising and content to the whole buying group so the brand is familiar when they do enter the market. Hand to sales when engagement crosses the threshold. |
+| Warm up | 13 | Right accounts, not buying yet. Most accounts are out of the market at any one time, so this is the long-running programme: steady advertising and content to the whole buying group so the brand is familiar when they do enter the market. Hand to sales when engagement crosses the threshold. |
 | Check fit | 2 | Showing interest but outside the ideal profile. Qualify quickly (one call or a short form) before spending on them; route to the standard inbound process if they are not a fit. |
-| Hold | 7 | No proactive spend. Leave in general nurture and re-score next period. |
+| Hold | 6 | No proactive spend. Leave in general nurture and re-score next period. |
+| Excluded | 3 | Fails an exclusion rule agreed with sales, so no account-based effort however well it scores on the rest. Remove from target lists and advertising audiences. |
 | In sales cycle | 1 | Already an open opportunity. Support the deal (content for the buying group, references, executive involvement) rather than prospecting it. |
 
 ## Pursue now
@@ -50,9 +51,7 @@ Business purchases are decided by groups, not individuals. These accounts score 
 | Corvane Asset Management | 100 | 7 | fits on industry and company size; little engagement |
 | Pellucid Payments | 84 | 21 | fits on company size and CRM fit; engaged via engaged contacts |
 | Brightmere Fintech | 76 | 27 | fits on company size and region; little engagement |
-| Lanternfield Bank | 84 | 17 | fits on industry and company size; weaker on region; engaged via engaged contacts |
 | Rushgrove Capital | 72 | 24 | fits on industry; little engagement |
-| Fenmarch Fintech | 74 | 11 | fits on company size and CRM fit; weaker on region; little engagement |
 
 ## Check fit
 
@@ -61,11 +60,21 @@ Business purchases are decided by groups, not individuals. These accounts score 
 | Oakhurst Ledger | 62 | 67 | engaged via website visits and event attendance |
 | Yarrowby Bank | 68 | 52 | fits on industry; weaker on CRM fit; engaged via intent data |
 
+## Excluded
+
+These accounts fail an exclusion rule agreed with sales. A weighted score lets strength on one criterion make up for weakness on another, so a deal-breaker is applied as a rule instead: no score, however high, brings these accounts back. Keep them out of target lists and advertising audiences. If several would otherwise be Pursue now or Warm up, check each rule is a genuine deal-breaker rather than a preference.
+
+| Account | Fit | Engagement | Would otherwise be | Excluded because |
+|---|---:|---:|---|---|
+| Lanternfield Bank | 84 | 17 | Warm up | region not served (region: North America) |
+| Fenmarch Fintech | 74 | 11 | Warm up | region not served (region: North America) |
+| Norvane Re | 57 | 14 | Hold | region not served (region: North America) |
+
 ## Data to fix
 
 Missing values score zero, so these accounts may be ranked too low:
 
-- **Duskwater Payments**: missing region
+- **Duskwater Payments**: missing region; exclusion rule on region not checked (blank)
 - **Brackenvale Software**: missing employees
 
 ## Fit check against past outcomes
@@ -109,6 +118,14 @@ Compare the score each value gets in the model with how often it was won. A valu
 | CRM fit | HubSpot | 0.8 | 31 | 29% | 16% to 47% |
 | CRM fit | Microsoft Dynamics | 0.5 | 18 | 39% | 20% to 61% |
 | CRM fit | Other | 0.3 | 15 | 33% | 15% to 58% |
+
+### Exclusion rules against past deals
+
+The past deals each exclusion rule would have removed. Any won deal here is an account that bought but would now be kept from sales; if there are several, confirm with sales that the rule is still a genuine deal-breaker and not a preference, which belongs in the weights.
+
+| Rule | Deals removed | Won | Rate | 95% range |
+|---|---:|---:|---:|---|
+| region not served | 6 | 3 | 50% | 19% to 81% |
 
 Use each account's details as they were when the deal opened. A field that changed because of the deal, such as technology installed after purchase, will make the model look better than it is.
 
