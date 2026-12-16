@@ -33,9 +33,11 @@ Voice: a peer explaining over coffee. Short sentences, "So,", "And here's the th
 
 **Beginner-friendly mode** (when asked to make it understandable to newcomers): supplement the source with your own web research, add an analogy per concept, and slow the idea density (≈500–650 words per 3–4 min lecture).
 
-## Accuracy
+## Accuracy and rights
 
-Web-search every number, date and name. Prefer primary sources. Keep numbers from one experiment together. Label vendor claims ("vendor's numbers: verify"). Never invent an example a book didn't give; quote the book's own. Ship a Sources list.
+Web-search every number, date and name. Prefer primary sources. Keep numbers from one experiment together. Label vendor claims ("vendor's numbers: verify"). Never attribute to a book an example it didn't give; use its own, retold briefly and credited. Ship a Sources list.
+
+**Someone else's book, course, report or PDF:** before planning, ask whether the user wrote it or has permission to adapt it. If not, teach the topic in your own words with the book as one named source among several. No chapter-by-chapter retelling: a course that could replace buying the book is unlikely to be fair dealing. Quote only as much as the point needs, credited aloud and on screen. A paid or client course is commercial, so the United Kingdom's teaching exception does not cover it. When a project's position is unclear, say so and suggest asking the rights holder or a lawyer; never present this as legal advice. Evidence and limits: [references/rights-and-disclosure.md](references/rights-and-disclosure.md), section 1.
 
 ## Setup
 
@@ -106,6 +108,8 @@ For many lectures, use a queue: a `READY` flag per directory, one render at a ti
 Zip `out/*.mp4`, `*.srt`, `*.vtt` and `*.chapters.txt` with numbered, labelled filenames ("00 - Title.mp4"). In the reply give a runtime table, one line on approach, and Sources.
 
 **Captions and chapters** are built by `mux.py` (via `captions.py`). Captions are verbatim and split into 1 or 2 lines of at most 37 characters, broken at sentences and clauses (`CAPTION_CHARS=32` for tighter lines). Chapters follow the scenes: Introduction, each section's title, Quick check, Recap, so keep section titles short and descriptive. Tell the client: the MP4 carries both; upload the `.vtt` to a learning platform or web player; paste `.chapters.txt` into a YouTube description (YouTube's rules are already applied: starts at 00:00, at least 3 chapters, none under 10 seconds; a `CHAPTERS` warning means too few). Skim one `.srt` per course: line breaks are automatic, so reword the narration only where a break changes the meaning. Rules and sources: [references/learning-design.md](references/learning-design.md), section 5.
+
+**Synthetic voice:** tell the client in one line that the narration is text to speech, and how YouTube's "AI use" question (YouTube Studio, Attributes, at upload) applies. It covers content that seems realistic, so a stock synthetic voice over hand-drawn drawings normally answers No. It is Yes if the voice clones a real person other than the client, or makes a named person seem to say what they didn't. Never clone anyone's voice without their permission. Recheck the destination platform's current rules first: [references/rights-and-disclosure.md](references/rights-and-disclosure.md), section 2.
 
 ## Examples
 
