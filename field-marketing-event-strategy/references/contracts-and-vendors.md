@@ -67,7 +67,7 @@ Applies to audio-visual suppliers, caterers, event agencies, stand builders, lea
 ## 5. Data protection
 
 - Any vendor that handles personal data on your behalf (registration platform, lead capture app, event agency managing invitations) is a processor and needs a data processing agreement.
-- Registration and badge scanning should capture consent for follow-up in a form that will stand up later, with the consent question matched to the rules in the attendees' countries (see `regional-norms.md`). Check that the lead capture app can record an explicit opt-in, not only the scan.
+- Registration and badge scanning should capture consent for follow-up in a form that will stand up later, with the consent question matched to the rules in the attendees' countries (see `regional-norms.md`). Check that the lead capture app can record an explicit opt-in, not only the scan, and that it stores the date, the event and the method of capture for each contact so consent can be shown later.
 - Know who the data controller is for co-hosted and partner events, and agree in writing how data is shared.
 
 ## 6. Insurance

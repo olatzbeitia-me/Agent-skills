@@ -59,7 +59,7 @@ Adjust to the company's actual team. Where a role does not exist (no sales devel
 
 ## 5. After the event
 
-**Before routing,** deduplicate against existing records and check for open opportunities and existing customers. A sales development representative cold-calling a customer in the middle of a renewal does lasting damage. Check, too, that each person's country and recorded consent allow the follow-up planned: in Germany, for example, a marketing email needs prior express consent even at a business address (see `regional-norms.md`).
+**Before routing,** deduplicate against existing records and check for open opportunities and existing customers. A sales development representative cold-calling a customer in the middle of a renewal does lasting damage. Check, too, that each person's country and recorded consent allow the follow-up planned: in Germany and Austria, for example, a marketing email needs prior consent even at a business address, and in Canada the company must be able to show how it obtained consent (see `regional-norms.md`). Hold back marketing emails to contacts in those countries until the record of how, when and where they were collected is complete.
 
 **Deduplicate people, not accounts.** A second or third person from the same account is a member of the buying group, not a duplicate lead. Attach them to the account and to any open opportunity, and tell the account owner how many buying-group roles the event reached (see `measurement.md`).
 

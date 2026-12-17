@@ -126,7 +126,7 @@ Read `references/sales-plays.md`. Every Invest and Lean event gets:
 - a target account list agreed with sales before any outreach starts
 - pre-event plays, on-site plays and post-event plays, with timings
 - lead routing rules and follow-up service levels
-- the follow-up email rules for each country the attendees come from, with the matching consent question in registration and badge scanning (`references/regional-norms.md`); in Germany, for example, a badge scan is not enough for a marketing email
+- the follow-up email rules for each country the attendees come from, with the matching consent question in registration and badge scanning, and a record of how and when each contact was collected (`references/regional-norms.md`); in Germany and Austria, for example, a marketing email needs prior consent, and in Canada the sender must be able to prove consent
 - how the event is tracked in the customer relationship management system, so sourced and influenced pipeline can be reported
 
 Fit the plays to this company's sales motion. A company with a sales development team runs follow-up differently from one where account executives do their own prospecting, and a partner-led company has to agree lead-sharing with the partner before the event.
